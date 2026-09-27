@@ -2530,6 +2530,33 @@
                 padding-left: 1rem;
             }
         }
+
+        /* Booking page only: readable category prices */
+#step-content .category-selection-container #categories-container .category-card .badge.bg-primary-subtle.text-primary {
+    background-color: #0043a1 !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    font-weight: 800 !important;
+    font-size: 0.9rem !important;
+    padding: 0.4rem 0.65rem !important;
+    border-radius: 0.4rem !important;
+}
+
+/* Booking page only: red step circles with white numbers/checkmarks */
+.appointments-steps-list .appointments-steps-item.active .step-counter,
+.appointments-steps-list .appointments-steps-item.complete .step-counter {
+    background-color: #e63732 !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+.appointments-steps-list .appointments-steps-item.complete .step-counter::after {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+}
+
+
+        
     </style>
 
 @endpush
