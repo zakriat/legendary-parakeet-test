@@ -1,4 +1,4 @@
-@extends('frontend::layouts.master')
+@extends(auth()->check() ? 'frontend::layouts.patient_layout' : 'frontend::layouts.master')
 
 @push('after-styles')
     <link rel="stylesheet" href="{{ mix('modules/constant/style.css') }}">

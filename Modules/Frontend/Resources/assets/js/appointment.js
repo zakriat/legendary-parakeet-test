@@ -1208,7 +1208,7 @@ function loadStepContent(step) {
               
               // Auto-advance to next step after a brief delay
               setTimeout(() => {
-                nextStep();
+                setStep(currentStep + 1); // same as pressing Next
               }, 1000);
             }
           }

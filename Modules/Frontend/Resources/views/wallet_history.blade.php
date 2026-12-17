@@ -1,4 +1,4 @@
-@extends('frontend::layouts.master')
+@extends('frontend::layouts.patient_layout')
 
 @section('title', __('frontend.wallet_history'))
 @section('content')

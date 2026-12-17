@@ -1,4 +1,4 @@
-@extends('frontend::layouts.master')
+@extends(auth()->check() ? 'frontend::layouts.patient_layout' : 'frontend::layouts.master')
 
 @section('title', 'Incidence Report')
 

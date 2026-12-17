@@ -2169,17 +2169,9 @@
             relation_required: "{{ __('messages.relation_required') }}"
         };
     </script>
-    {{-- Conditional script loading based on service type --}}
-    @if($hasCategories)
-        {{-- Enhanced Flow: Load enhanced-booking.js as coordinator --}}
-        <script type="text/javascript" src="{{ asset('js/appointment.min.js') }}" defer></script>
-        <script type="text/javascript" src="{{ asset('js/enhanced-booking.js') }}" defer></script>
-    @else
-        {{-- Original Flow: Load only appointment.js --}}
-        <script type="text/javascript" src="{{ asset('js/appointment.min.js') }}" defer></script>
-    @endif
-    <script type="text/javascript" src="{{ asset('js/enhanced-medical-transcription.js') }}" defer></script>
-    
+    {{-- appointment.js handles both flows, including the category step --}}
+    <script type="text/javascript" src="{{ asset('js/appointment.min.js') }}" defer></script>
+
     {{-- Initialize Medical Transcription as Global --}}
     <script>
         // Initialize the medical transcription component and make it globally accessible

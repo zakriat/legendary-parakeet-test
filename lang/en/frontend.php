@@ -305,6 +305,9 @@ return[
 'logout_confirmation_message' => 'Confirmation Message',
 
 'book_blood_test' => 'Book Blood Test',
+'no_medical_history' => 'No medical history added yet.',
+'edit_add_more' => 'Edit / Add more',
+'save_changes' => 'Save changes',
 
 
 ];

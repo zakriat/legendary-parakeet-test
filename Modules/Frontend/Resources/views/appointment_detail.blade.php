@@ -1,4 +1,4 @@
-@extends('frontend::layouts.master')
+@extends('frontend::layouts.patient_layout')
 
 @section('title', __('frontend.appointment_detail'))
 
@@ -499,8 +499,8 @@
                         @if($appointment->status !== 'checkout' && $appointment->status !== 'cancelled' && auth()->id() === $appointment->user_id)
                         <div id="medical-history-edit" class="d-none">
                             <div class="section-bg payment-box rounded p-4">
-                                {{-- Speech-to-Text Controls --}}
-                                <div class="mb-3 d-flex align-items-center gap-2 flex-wrap">
+                                {{-- Voice recording hidden: this page has no recording script (the old transcription file is missing) --}}
+                                <div class="mb-3 d-none align-items-center gap-2 flex-wrap">
                                     <button type="button" id="record-audio-btn" class="btn btn-outline-primary btn-sm">
                                         <i class="ph ph-microphone"></i> {{ __('frontend.record_audio') }}
                                     </button>
@@ -635,7 +635,7 @@
                                               style="transition: all 0.3s ease;">{{ $appointment->appointment_extra_info }}</textarea>
                                     <small class="text-muted mt-1 d-block">
                                         <i class="ph ph-info me-1"></i>
-                                        Record your voice above or type directly. AI will enhance medical terminology automatically.
+                                        Type your medical history here.
                                     </small>
                                 </div>
 
@@ -1610,7 +1610,6 @@
 
 @push('after-scripts')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script type="text/javascript" src="{{ asset('js/enhanced-medical-transcription.js') }}" defer></script>
 <style>
     .tax-total-line {
         padding: 8px 0;
@@ -1849,6 +1848,22 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+    // Edit / Cancel toggle for the medical history section
+    const toggleBtn = document.getElementById('toggle-edit-mode-btn');
+    const cancelBtn = document.getElementById('cancel-edit-btn');
+    const viewBox = document.getElementById('medical-history-view');
+    const editBox = document.getElementById('medical-history-edit');
+
+    function setEditMode(editing) {
+        if (!viewBox || !editBox) return;
+        viewBox.classList.toggle('d-none', editing);
+        editBox.classList.toggle('d-none', !editing);
+        toggleBtn?.classList.toggle('d-none', editing);
+    }
+
+    toggleBtn?.addEventListener('click', () => setEditMode(true));
+    cancelBtn?.addEventListener('click', () => setEditMode(false));
+
     const saveBtn = document.getElementById('save-medical-history-btn');
 
     if (!saveBtn) return;
