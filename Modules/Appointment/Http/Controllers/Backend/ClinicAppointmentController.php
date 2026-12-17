@@ -208,7 +208,7 @@ class ClinicAppointmentController extends Controller
         $module_name = $this->module_name;
         $userId = auth()->id();
         $query = Appointment::SetRole(auth()->user())
-            ->with('payment', 'commissionsdata', 'patientEncounter', 'cliniccenter', 'doctor', 'referral.receivingDoctor')
+            ->with('payment', 'commissionsdata', 'patientEncounter', 'cliniccenter', 'doctor', 'referral.receivingDoctor', 'category')
             ->withCount('linkedBloodTests')
             ->where(function($q) {
                 $q->where('type', 'appointment')
@@ -368,11 +368,14 @@ class ClinicAppointmentController extends Controller
                 return $date;
             })
             ->editColumn('services', function ($data) {
-                if ($data->clinicservice) {
-                    return optional($data->clinicservice)->name;
-                } else {
+                if (!$data->clinicservice) {
                     return '-';
                 }
+                $html = e($data->clinicservice->name);
+                if ($data->category) {
+                    $html .= '<br><small class="text-muted">' . e($data->category->name) . '</small>';
+                }
+                return $html;
             })
             ->filterColumn('services', function ($data, $keyword) {
                 $data->whereHas('clinicservice', function ($q) use ($keyword) {

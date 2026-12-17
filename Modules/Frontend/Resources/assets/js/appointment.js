@@ -18,6 +18,11 @@ const hasCategories = Boolean(
   window.bookingConfig?.hasCategories
 )
 
+// Category cards on the booking page dispatch this when the patient picks one
+document.addEventListener('categorySelected', (event) => {
+  updateState({ bookingCategoryId: Number(event.detail.categoryId) || null })
+})
+
 // new code for price changes according to time and place
 let consultationTariffs = []
 let selectedConsultationTariff = null
@@ -964,6 +969,19 @@ function setStep(step) {
   }
 
   if (step > currentStep) {
+    if (currentTab?.value === 'Select Category' && !state.bookingCategoryId) {
+      Snackbar.show({
+        text: 'Please select a category first',
+        pos: 'bottom-left',
+        duration: 2500,
+        showAction: false,
+        backgroundColor: '#dc3545',
+        actionTextColor: '#fff',
+        textColor: '#fff'
+      })
+      return false
+    }
+
     if (currentTab?.value === 'Choose Clinics' && !state.selectedClinic) {
       Snackbar.show({
         text: 'Please select a clinic first',
@@ -2700,6 +2718,9 @@ async function submitForm() {
   formData.append('total_amount', state.totalAmount)
   formData.append('advance_payment_status', state.payment.advance_payment_status)
   formData.append('otherpatient_id', otherpatient_id)
+  if (state.bookingCategoryId) {
+    formData.append('category_id', state.bookingCategoryId)
+  }
   formData.append('appointment_extra_info', document.getElementById('appointment_extra_info').value)
 
   if (selectedConsultationTariff?.id) {

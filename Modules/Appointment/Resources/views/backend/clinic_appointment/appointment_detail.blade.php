@@ -206,6 +206,9 @@
                                         <div>
                                             <b>{{ optional($appointment->clinicservice)->name ?? '--' }}</b>
                                         </div>
+                                        @if($appointment->category)
+                                            <div class="small">Category: <b>{{ $appointment->category->name }}</b></div>
+                                        @endif
                                         @if(optional($appointment->clinicservice)->description)
                                             <div class="text-body small">
                                                 {{ optional($appointment->clinicservice)->description }}

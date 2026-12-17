@@ -1442,6 +1442,14 @@ class AppointmentController extends Controller
             'observations',
         ]);
 
+        // Keep the category only if it is an active option of the booked service (sub-categories store the service id in parent_id)
+        $data['category_id'] = $request->filled('category_id')
+            ? ClinicsCategory::whereKey((int) $request->category_id)
+                ->where('parent_id', $data['service_id'])
+                ->where('status', 1)
+                ->value('id')
+            : null;
+
         $currency = Currency::where('is_primary', 1)->first();
         $currencySymbol = $currency ? $currency->currency_symbol : '$';
 

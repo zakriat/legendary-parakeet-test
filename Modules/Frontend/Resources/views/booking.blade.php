@@ -1258,21 +1258,12 @@
                                             if (nextButton) {
                                                 nextButton.disabled = false;
                                                 nextButton.textContent = 'Continue';
-                                                
-                                                // Add click handler for next button
-                                                nextButton.onclick = function() {
-                                                    console.log('🚀 Next button clicked - category selected:', categoryId);
-                                                    
-                                                    // Trigger category selection event for enhanced-booking.js
-                                                    const event = new CustomEvent('categorySelected', {
-                                                        detail: { 
-                                                            categoryId: categoryId, 
-                                                            requiresDoctor: requiresDoctor 
-                                                        }
-                                                    });
-                                                    document.dispatchEvent(event);
-                                                };
                                             }
+
+                                            // appointment.js listens for this and stores the category in the booking state
+                                            document.dispatchEvent(new CustomEvent('categorySelected', {
+                                                detail: { categoryId: categoryId, requiresDoctor: requiresDoctor }
+                                            }));
                                             
                                             console.log('✅ Category selected:', categoryId, 'Requires doctor:', requiresDoctor);
                                         }
@@ -1646,7 +1637,7 @@
         window.bookingConfig = {
             currentStep: {{ $currentStep ?? 0 }},
             hasCategories: {{ isset($hasCategories) && $hasCategories ? 'true' : 'false' }},
-            selectedCategoryId: {{ $categoryId ?? 'null' }},
+            selectedCategoryId: {{ $categoryId ? (int) $categoryId : 'null' }},
             serviceId: {{ $serviceId ?? 'null' }}
         };
 
@@ -2018,8 +2009,9 @@
         // Initialize state (legacy code)
         const initialState = {
             selectedService: {{ $serviceId ?? 'null' }},
+            bookingCategoryId: {{ $categoryId ? (int) $categoryId : 'null' }},
             selectedServiceName: @json($selectedService->name ?? null),
-            selectedClinic: {{ $clinicId ?? 'null' }},
+            selectedClinic: {{ $clinicId ? (int) $clinicId : 'null' }},
             selectedDoctor: {{ $doctorId ?? 'null' }},
             selectedClinicName: @json($selectedClinic->name ?? null),
             selectedDate: null,
