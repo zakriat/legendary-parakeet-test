@@ -209,6 +209,11 @@
                                         @if($appointment->category)
                                             <div class="small">Category: <b>{{ $appointment->category->name }}</b></div>
                                         @endif
+                                        @if($appointment->presenting_complaint)
+                                            <div class="small mt-1">Presenting complaint:
+                                                <span style="white-space: pre-line">{{ $appointment->presenting_complaint }}</span>
+                                            </div>
+                                        @endif
                                         @if(optional($appointment->clinicservice)->description)
                                             <div class="text-body small">
                                                 {{ optional($appointment->clinicservice)->description }}
@@ -569,7 +574,7 @@
                                 ?: [];
                         } else {
                             // For direct appointments, get exclusive taxes
-                            $taxData = Modules\Tax\Models\Tax::active()->whereNull('module_type')->orWhere('module_type', 'services')->where('status', 1)->where('tax_type', 'exclusive')->get();
+                            $taxData = Modules\Tax\Models\Tax::serviceExclusive()->get();
                         }
                     @endphp
 

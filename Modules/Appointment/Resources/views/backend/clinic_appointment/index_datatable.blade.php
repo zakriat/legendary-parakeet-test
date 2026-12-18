@@ -2491,12 +2491,22 @@ $(document).on(
                         </div>
                     </div>
                     
+                    <!-- Presenting Complaint -->
+                    <div class="col-12">
+                        <div class="detail-card">
+                            <h6><i class="ph ph-first-aid me-2"></i>Presenting Complaint</h6>
+                            ${data.appointment.presenting_complaint ?
+                                `<div class="medical-history-text" style="white-space: pre-line">${escapeHtml(data.appointment.presenting_complaint)}</div>` :
+                                '<div class="no-data">No presenting complaint recorded</div>'}
+                        </div>
+                    </div>
+
                     <!-- Medical History -->
                     <div class="col-12">
                         <div class="detail-card">
                             <h6><i class="ph ph-file-text me-2"></i>Medical History</h6>
                             ${data.medical_data.medical_history_text ? 
-                                `<div class="medical-history-text">${data.medical_data.medical_history_text}</div>` : 
+                                `<div class="medical-history-text">${escapeHtml(data.medical_data.medical_history_text)}</div>` : 
                                 '<div class="no-data">No medical history recorded</div>'
                             }
                         </div>
@@ -2574,7 +2584,7 @@ $(document).on(
                         <div class="col-12">
                             <div class="detail-card">
                                 <h6><i class="ph ph-note me-2"></i>Additional Notes</h6>
-                                <div class="medical-history-text">${data.appointment.appointment_extra_info}</div>
+                                <div class="medical-history-text">${escapeHtml(data.appointment.appointment_extra_info)}</div>
                             </div>
                         </div>
                     ` : ''}

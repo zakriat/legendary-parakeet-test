@@ -308,6 +308,7 @@ return[
 'no_medical_history' => 'No medical history added yet.',
 'edit_add_more' => 'Edit / Add more',
 'save_changes' => 'Save changes',
+'presenting_complaint' => 'Presenting complaint',
 
 
 ];

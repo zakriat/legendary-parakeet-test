@@ -964,7 +964,7 @@ if ($isVideoAppointment) {
         $vendor = $serviceDetails->vendor ?? null;
         $serviceData = $this->getServiceAmount($appointment->service_id, $appointment->doctor_id, $appointment->clinic_id);
 
-        $tax = $data['tax_percentage'] ?? Tax::active()->whereNull('module_type')->orWhere('module_type', 'services')->where('tax_type', 'exclusive')->where('status', 1)->get();
+        $tax = $data['tax_percentage'] ?? Tax::serviceExclusive()->get();
         $servicePrice = $serviceData['service_price'];
         $serviceAmount = $serviceData['service_price'];
 

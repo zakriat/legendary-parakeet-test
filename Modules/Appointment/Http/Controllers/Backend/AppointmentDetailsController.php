@@ -128,6 +128,7 @@ class AppointmentDetailsController extends Controller
                     'advance_payment_amount' => $appointment->advance_payment_amount,
                     'advance_paid_amount' => $appointment->advance_paid_amount,
                     'appointment_extra_info' => $appointment->appointment_extra_info,
+                    'presenting_complaint' => $appointment->presenting_complaint,
                     'created_at' => $appointment->created_at,
                 ],
                 'patient' => [

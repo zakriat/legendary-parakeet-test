@@ -471,6 +471,14 @@
                         </div>
                     </div>
                     @endif
+                    @if($appointment->presenting_complaint)
+                    <div class="mt-5 pt-3">
+                        <h6 class="font-size-18 mb-3">{{ __('frontend.presenting_complaint') }}</h6>
+                        <div class="section-bg payment-box rounded p-3">
+                            <p class="mb-0 white-space-pre-line">{{ $appointment->presenting_complaint }}</p>
+                        </div>
+                    </div>
+                    @endif
                     {{-- medical_history --}}
                     <div class="mt-5 pt-3" id="medical-history-section">
                         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -961,7 +969,7 @@
                     } else {
                         // For direct appointments, get exclusive taxes
                         if ($appointment->appointmenttransaction == null) {
-                            $taxData = Modules\Tax\Models\Tax::active()->whereNull('module_type')->orWhere('module_type', 'services')->where('status', 1)->where('tax_type', 'exclusive')->get();
+                            $taxData = Modules\Tax\Models\Tax::serviceExclusive()->get();
                         } else {
                             $taxData = json_decode(optional($transaction)->tax_percentage, true) ?: [];
                         }

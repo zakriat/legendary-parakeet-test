@@ -1312,9 +1312,7 @@ function getBookingTaxamount($amount, $tax_data)
         }
     } else {
 
-        $tax_list = \Modules\Tax\Models\Tax::active()
-            ->whereNull('module_type')
-            ->orWhere('module_type', 'services')->where('status', 1)->where('tax_type', 'exclusive')->get();
+        $tax_list = \Modules\Tax\Models\Tax::serviceExclusive()->get();
 
 
         foreach ($tax_list as $tax) {

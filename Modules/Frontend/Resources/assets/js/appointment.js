@@ -18,6 +18,59 @@ const hasCategories = Boolean(
   window.bookingConfig?.hasCategories
 )
 
+// Show validation messages under their fields. Keys use Laravel's dot form, e.g. "observations.height_cm".
+function showFieldErrors(errors, fallbackMessage) {
+  document.querySelectorAll('.booking-field-error').forEach((el) => el.remove())
+  document.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'))
+
+  let firstInput = null
+  const unplaced = []
+
+  Object.entries(errors).forEach(([key, messages]) => {
+    const [head, ...rest] = key.split('.')
+    const name = rest.length ? `${head}[${rest.join('][')}]` : head
+    // Height is typed into a visible box and sent through a hidden converted field
+    const input = key === 'observations.height_cm'
+      ? document.getElementById('observation-height-value')
+      : document.querySelector(`[name="${name}"]`)
+    const message = Array.isArray(messages) ? messages[0] : messages
+
+    if (!input || input.type === 'hidden') {
+      unplaced.push(message)
+      return
+    }
+
+    input.classList.add('is-invalid')
+    const feedback = document.createElement('div')
+    feedback.className = 'invalid-feedback d-block booking-field-error'
+    feedback.textContent = message
+    input.insertAdjacentElement('afterend', feedback)
+    firstInput = firstInput || input
+  })
+
+  firstInput?.focus()
+
+  // Errors with no visible field (time, doctor...) still need to reach the patient
+  if (unplaced.length || (!firstInput && fallbackMessage)) {
+    Snackbar.show({
+      text: unplaced[0] || fallbackMessage,
+      pos: 'bottom-left',
+      duration: 4000,
+      showAction: false,
+      backgroundColor: '#dc3545',
+      textColor: '#fff'
+    })
+  }
+}
+
+// Clear a field's error as soon as the patient changes it
+document.addEventListener('input', (event) => {
+  if (!event.target.classList?.contains('is-invalid')) return
+  event.target.classList.remove('is-invalid')
+  const next = event.target.nextElementSibling
+  if (next?.classList.contains('booking-field-error')) next.remove()
+})
+
 // Category cards on the booking page dispatch this when the patient picks one
 document.addEventListener('categorySelected', (event) => {
   updateState({ bookingCategoryId: Number(event.detail.categoryId) || null })
@@ -1819,6 +1872,10 @@ function handleDateChange(event) {
    */
   state.selectedTime = null
 
+  // A new date needs a new time before the booking can be submitted
+  const submitButton = document.getElementById('submitAppointment')
+  if (submitButton) submitButton.disabled = true
+
   /*
    * Clear the previous tariff because the date can affect
    * standard, out-of-hours and bank-holiday pricing.
@@ -2678,17 +2735,9 @@ async function submitForm() {
         presentingComplaintInput?.value?.trim() || ''
 
       if (!presentingComplaint) {
-        presentingComplaintInput?.focus()
-
-        Snackbar.show({
-          text: 'Please describe the main reason for this appointment.',
-          pos: 'bottom-left',
-          duration: 3000,
-          showAction: false,
-          backgroundColor: '#212529',
-          textColor: '#ffffff'
+        showFieldErrors({
+          presenting_complaint: ['Please describe the main reason for this appointment.']
         })
-
         submitButton.disabled = false
         return
       }
@@ -2741,11 +2790,21 @@ async function submitForm() {
     method: 'POST',
     body: formData,
     headers: {
-      'X-CSRF-TOKEN': csrfToken // Include CSRF token for Laravel
+      'X-CSRF-TOKEN': csrfToken, // Include CSRF token for Laravel
+      Accept: 'application/json' // so validation errors come back as JSON, not a redirect
     }
   })
-    .then((response) => response.json())
+    .then(async (response) => {
+      const data = await response.json()
+      if (response.status === 422) {
+        showFieldErrors(data.errors || {}, data.message)
+        submitButton.disabled = false
+        return null
+      }
+      return data
+    })
     .then((data) => {
+      if (!data) return
 
       submitButton.disabled = false
 

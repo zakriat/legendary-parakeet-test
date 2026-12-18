@@ -29,6 +29,19 @@ class Tax extends BaseModel
     {
         return $query->where('status', 1);
     }
+
+    /**
+     * Active extra (exclusive) taxes that apply to services: no module set, or the services module.
+     * The OR is grouped so status and tax_type apply to both cases.
+     */
+    public function scopeServiceExclusive($query)
+    {
+        return $query->where('status', 1)
+            ->where('tax_type', 'exclusive')
+            ->where(function ($q) {
+                $q->whereNull('module_type')->orWhere('module_type', 'services');
+            });
+    }
     public function taxServices()
     {
         return $this->hasMany(TaxService::class, 'tax_id');

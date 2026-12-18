@@ -789,9 +789,10 @@ class AppointmentController extends Controller
                     }
                 ])
                 ->first();
-            if ($data && $data->doctor_service->isNotEmpty()) {
+            if ($data) {
+                // Same fallback as getServiceAmount() used when saving: doctor's own price, else the service price
                 $doctorService = $data->doctor_service->first();
-                $service_charge = $doctorService->charges;
+                $service_charge = $doctorService->charges ?? $data->charges ?? 0;
 
                 // First, add inclusive tax to the service charge if applicable
                 if ($data->is_inclusive_tax == 1) {
@@ -812,6 +813,13 @@ class AppointmentController extends Controller
             }
         }
 
+        if (empty($data)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Selected service not found'
+            ], 404);
+        }
+
         $taxData = $this->calculateTaxAmounts(null, $service_charge);
 
         $couponPercentage = 0;
@@ -821,16 +829,12 @@ class AppointmentController extends Controller
         $tax = $totalTax; // Example tax value
         $total = $subtotal + $totalTax;  // Total price includes tax
         // Calculate doctor price including inclusive tax if applicable
-        if ($doctorService) {
-            $doctorprice = $doctorService->charges;
-            if (isset($data) && $data->is_inclusive_tax == 1) {
-                $service_inclusive_tax = $data->inclusive_tax ?? null;
-                $inclusive_tax_data = $this->calculate_inclusive_tax_frontend($doctorprice, $service_inclusive_tax);
-                $inclusive_tax_amount = $inclusive_tax_data['total_inclusive_tax'];
-                $doctorprice += $inclusive_tax_amount;
-            }
-        } else {
-            $doctorprice = 0;
+        $doctorprice = $doctorService->charges ?? $data->charges ?? 0;
+        if ($data->is_inclusive_tax == 1) {
+            $service_inclusive_tax = $data->inclusive_tax ?? null;
+            $inclusive_tax_data = $this->calculate_inclusive_tax_frontend($doctorprice, $service_inclusive_tax);
+            $inclusive_tax_amount = $inclusive_tax_data['total_inclusive_tax'];
+            $doctorprice += $inclusive_tax_amount;
         }
 // dd($doctorprice);
         $advancePayableAmount = ($total * $data->advance_payment_amount) / 100;
@@ -866,11 +870,7 @@ class AppointmentController extends Controller
         if ($taxData != null) {
             $taxes = json_decode($taxData);
         } else {
-            $taxes = Tax::active()->whereNull('module_type')
-                ->orWhere('module_type', 'services')
-                ->where('tax_type', 'exclusive')
-                ->where('status', 1)
-                ->get();
+            $taxes = Tax::serviceExclusive()->get();
         }
         foreach ($taxes as $tax) {
             $amount = 0;
@@ -924,6 +924,25 @@ class AppointmentController extends Controller
         ];
     }
 
+
+    /**
+     * Same overlap rule as slot_time_list(): an existing booking blocks new starts
+     * from (its start - its duration) up to, not including, (its start + its duration).
+     */
+    protected function slotIsTaken($doctorUserId, $date, Carbon $newStart): bool
+    {
+        return Appointment::where('appointment_date', $date)
+            ->where('doctor_id', $doctorUserId)
+            ->where('status', '!=', 'cancelled')
+            ->get(['start_date_time', 'duration'])
+            ->contains(function ($existing) use ($newStart) {
+                $start = Carbon::parse($existing->start_date_time);
+                $minutes = (int) $existing->duration;
+
+                return $newStart->gte($start->copy()->subMinutes($minutes))
+                    && $newStart->lt($start->copy()->addMinutes($minutes));
+            });
+    }
 
     public function slot_time_list(Request $request)
     {
@@ -1322,113 +1341,70 @@ class AppointmentController extends Controller
     public function saveAppointment(Request $request)
     {
 
-        // new data starts
-            $clinicalHistory = $request->validate([
-        'conditions' => ['nullable', 'array'],
-        'conditions.*.condition_name' => [
-            'required',
-            'string',
-            'max:255',
-        ],
-        'conditions.*.diagnosed_at' => ['nullable', 'date'],
-        'conditions.*.status' => [
-            'nullable',
-            'in:active,resolved,in_remission,unknown',
-        ],
-        'conditions.*.notes' => ['nullable', 'string', 'max:5000'],
+        // Name fields are optional: the clinical history service skips blank or half-filled rows itself.
+        // Number ranges stay because the database columns (and the BMI it works out) have hard limits.
+        $clinicalHistory = $request->validate([
+            'presenting_complaint' => ['required', 'string', 'max:5000'],
+            'appointment_date' => ['required', 'date'],
+            'appointment_time' => ['required', 'string', 'max:20'],
+            'selectedDoctor' => ['required', 'integer'],
 
-        'medications' => ['nullable', 'array'],
-        'medications.*.medication_name' => [
-            'required',
-            'string',
-            'max:255',
-        ],
-        'medications.*.dose' => ['nullable', 'string', 'max:100'],
-        'medications.*.frequency' => [
-            'nullable',
-            'string',
-            'max:100',
-        ],
-        'medications.*.route' => ['nullable', 'string', 'max:100'],
-        'medications.*.notes' => ['nullable', 'string', 'max:5000'],
+            'conditions' => ['nullable', 'array'],
+            'conditions.*.condition_name' => ['nullable', 'string', 'max:255'],
+            'conditions.*.diagnosed_at' => ['nullable', 'date'],
+            'conditions.*.status' => ['nullable', 'in:active,resolved,in_remission,unknown'],
+            'conditions.*.notes' => ['nullable', 'string', 'max:5000'],
 
-        'allergies' => ['nullable', 'array'],
-        'allergies.*.allergen' => ['required', 'string', 'max:255'],
-        'allergies.*.reaction' => ['nullable', 'string', 'max:255'],
-        'allergies.*.severity' => [
-            'nullable',
-            'in:unknown,mild,moderate,severe,life_threatening',
-        ],
+            'medications' => ['nullable', 'array'],
+            'medications.*.medication_name' => ['nullable', 'string', 'max:255'],
+            'medications.*.dose' => ['nullable', 'string', 'max:100'],
+            'medications.*.frequency' => ['nullable', 'string', 'max:100'],
+            'medications.*.route' => ['nullable', 'string', 'max:100'],
+            'medications.*.notes' => ['nullable', 'string', 'max:5000'],
 
-        'social_history' => ['nullable', 'array'],
-        'social_history.smoking_status' => [
-            'nullable',
-            'in:never,current,former,unknown',
-        ],
-        'social_history.cigarettes_per_day' => [
-            'nullable',
-            'integer',
-            'min:0',
-            'max:200',
-        ],
-        'social_history.alcohol_status' => [
-            'nullable',
-            'in:none,current,former,unknown',
-        ],
-        'social_history.alcohol_units_per_week' => [
-            'nullable',
-            'numeric',
-            'min:0',
-            'max:500',
-        ],
+            'allergies' => ['nullable', 'array'],
+            'allergies.*.allergen' => ['nullable', 'string', 'max:255'],
+            'allergies.*.reaction' => ['nullable', 'string', 'max:255'],
+            'allergies.*.severity' => ['nullable', 'in:unknown,mild,moderate,severe,life_threatening'],
 
-        'family_history' => ['nullable', 'array'],
-        'family_history.*.relationship' => [
-            'required',
-            'string',
-            'max:100',
-        ],
-        'family_history.*.condition_name' => [
-            'required',
-            'string',
-            'max:255',
-        ],
-        'family_history.*.age_at_diagnosis' => [
-            'nullable',
-            'integer',
-            'min:0',
-            'max:130',
-        ],
+            'social_history' => ['nullable', 'array'],
+            'social_history.smoking_status' => ['nullable', 'in:never,current,former,unknown'],
+            'social_history.cigarettes_per_day' => ['nullable', 'integer', 'min:0', 'max:200'],
+            'social_history.alcohol_status' => ['nullable', 'in:none,current,former,unknown'],
+            'social_history.alcohol_units_per_week' => ['nullable', 'numeric', 'min:0', 'max:500'],
 
-        'observations' => ['nullable', 'array'],
-        'observations.height_cm' => [
-            'nullable',
-            'numeric',
-            'min:30',
-            'max:300',
-        ],
-        'observations.weight_kg' => [
-            'nullable',
-            'numeric',
-            'min:1',
-            'max:700',
-        ],
-        'observations.systolic' => [
-            'nullable',
-            'integer',
-            'min:40',
-            'max:300',
-        ],
-        'observations.diastolic' => [
-            'nullable',
-            'integer',
-            'min:20',
-            'max:200',
-        ],
-    ]);
+            'family_history' => ['nullable', 'array'],
+            'family_history.*.relationship' => ['nullable', 'string', 'max:100'],
+            'family_history.*.condition_name' => ['nullable', 'string', 'max:255'],
+            'family_history.*.age_at_diagnosis' => ['nullable', 'integer', 'min:0', 'max:130'],
+
+            'observations' => ['nullable', 'array'],
+            'observations.height_cm' => ['nullable', 'numeric', 'min:30', 'max:300'],
+            'observations.weight_kg' => ['nullable', 'numeric', 'min:1', 'max:700'],
+            'observations.systolic' => ['nullable', 'integer', 'min:40', 'max:300'],
+            'observations.diastolic' => ['nullable', 'integer', 'min:20', 'max:200'],
+        ], [
+            'presenting_complaint.required' => 'Please describe the main reason for this appointment.',
+            'appointment_time.required' => 'Please choose a time.',
+            'selectedDoctor.required' => 'Please choose a doctor.',
+        ], [
+            'social_history.cigarettes_per_day' => 'cigarettes per day',
+            'social_history.alcohol_units_per_week' => 'alcohol units per week',
+            'family_history.*.age_at_diagnosis' => 'age at diagnosis',
+            'observations.height_cm' => 'height',
+            'observations.weight_kg' => 'weight',
+            'observations.systolic' => 'systolic blood pressure',
+            'observations.diastolic' => 'diastolic blood pressure',
+        ]);
 
 
         $doctor = Doctor::CheckMultivendor()->where('id', $request->selectedDoctor)->where('status', 1)->first();
+        if (!$doctor) {
+            return response()->json([
+                'message' => 'This doctor is no longer available. Please choose another doctor.',
+                'errors' => ['selectedDoctor' => ['This doctor is no longer available. Please choose another doctor.']],
+            ], 422);
+        }
         $request['doctor_id'] = $doctor->doctor_id;
         // $data = $request->all();
 
@@ -1496,7 +1472,21 @@ class AppointmentController extends Controller
                                 $data['doctor_id']
                             );
                     })
+                    // Same time window check as consultationTariffs(), so a cheaper tariff can't be sent for another time
+                    ->where(function ($query) use ($data) {
+                        $query->whereNull('starts_at')->orWhere('starts_at', '<=', Carbon::parse($data['appointment_date'] . ' ' . $data['appointment_time']));
+                    })
+                    ->where(function ($query) use ($data) {
+                        $query->whereNull('ends_at')->orWhere('ends_at', '>=', Carbon::parse($data['appointment_date'] . ' ' . $data['appointment_time']));
+                    })
                     ->first();
+
+                if (!$tariff) {
+                    return response()->json([
+                        'message' => 'The selected price option is not available for this time. Please choose it again.',
+                        'errors' => ['consultation_tariff_id' => ['The selected price option is not available for this time. Please choose it again.']],
+                    ], 422);
+                }
             }
 
         $request['selectedServiceName'] = $request['selectedServiceName'] ?? $serviceData['service_name'];
@@ -1508,6 +1498,15 @@ class AppointmentController extends Controller
         $startDatetime = $data['appointment_date'] . ' ' . $data['appointment_time'];
         $data['appointment_time'] = Carbon::parse($data['appointment_time'])->format('H:i:s');
         $data['start_date_time'] = Carbon::parse($startDatetime)->format('Y-m-d H:i:s');
+
+        // The slot may have been taken since the page listed it. Same overlap rule as slot_time_list().
+        // shortcut: two saves in the same instant can still both pass; add a DB lock if that is ever seen.
+        if ($this->slotIsTaken($data['doctor_id'], $data['appointment_date'], Carbon::parse($data['start_date_time']))) {
+            return response()->json([
+                'message' => 'Sorry, that time was just booked. Please choose another time.',
+                'errors' => ['appointment_time' => ['Sorry, that time was just booked. Please choose another time.']],
+            ], 422);
+        }
 
         // $data['service_price'] = $serviceData['service_price'];
         // $data['service_amount'] = $serviceData['service_amount'];
@@ -1590,7 +1589,8 @@ class AppointmentController extends Controller
         // ends
 
 
-        $data['status'] = $data['status'] ? $data['status'] : 'confirmed';
+        // Patients always book as pending; never trust a status sent by the browser
+        $data['status'] = 'pending';
         $data['advance_payment_status'] = $request->input('advance_payment_status');
         $service = ClinicsService::where('id', $data['service_id'])->first();
 
@@ -1894,7 +1894,7 @@ if ($isVideoAppointment) {
     }
 }
 
-        $tax = $data['tax_percentage'] ?? Tax::active()->whereNull('module_type')->orWhere('module_type', 'services')->where('tax_type', 'exclusive')->where('status', 1)->get();
+        $tax = $data['tax_percentage'] ?? Tax::serviceExclusive()->get();
         // $transactionData = [
         //     'appointment_id' => $data->id,
         //     'transaction_type' => $data['transaction_type'] ?? 'cash',
@@ -2925,7 +2925,7 @@ if ($isVideoAppointment) {
         $serviceDetails = ClinicsService::where('id', $appointment->service_id)->with('vendor')->first();
         $vendor = $serviceDetails->vendor ?? null;
         $serviceData = $this->getServiceAmount($appointment->service_id, $appointment->doctor_id, $appointment->clinic_id);
-        $tax = $data['tax_percentage'] ?? Tax::active()->whereNull('module_type')->orWhere('module_type', 'services')->where('tax_type', 'exclusive')->where('status', 1)->get();
+        $tax = $data['tax_percentage'] ?? Tax::serviceExclusive()->get();
 
         $transactionData = [
             'appointment_id' => $appointment->id,

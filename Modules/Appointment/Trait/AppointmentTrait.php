@@ -104,7 +104,7 @@ trait AppointmentTrait
     function TaxCalculation($amount)
     {
 
-        $taxes = Tax::active()->whereNull('module_type')->orWhere('module_type', 'services')->where('tax_type', 'exclusive')->where('status', 1)->get();
+        $taxes = Tax::serviceExclusive()->get();
 
         $totalTaxAmount = 0;
 
@@ -268,7 +268,7 @@ trait AppointmentTrait
             $taxes = json_decode($taxData);
         } else {
 
-            $taxes = Tax::active()->whereNull('module_type')->orWhere('module_type', 'services')->where('tax_type', 'exclusive')->where('status', 1)->get();
+            $taxes = Tax::serviceExclusive()->get();
         }
         // dd($taxes);
         foreach ($taxes as $tax) {
@@ -296,7 +296,7 @@ trait AppointmentTrait
         $result = [];
 
 
-        $taxes = Tax::active()->whereNull('module_type')->orWhere('module_type', 'services')->where('tax_type', 'exclusive')->where('status', 1)->get();
+        $taxes = Tax::serviceExclusive()->get();
 
         if ($taxes) {
 
