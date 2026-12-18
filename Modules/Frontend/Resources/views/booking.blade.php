@@ -1061,28 +1061,6 @@
                                                     £0.00
                                                 </strong>
                                             </div>
-
-                                            <div class="d-flex justify-content-between mb-2">
-                                                <span class="text-dark">Deposit due</span>
-
-                                                <strong
-                                                    id="tariff-summary-deposit"
-                                                    class="text-dark"
-                                                >
-                                                    £0.00
-                                                </strong>
-                                            </div>
-
-                                            <div class="d-flex justify-content-between">
-                                                <span class="text-dark">Remaining balance</span>
-
-                                                <strong
-                                                    id="tariff-summary-remaining"
-                                                    class="text-dark"
-                                                >
-                                                    £0.00
-                                                </strong>
-                                            </div>
                                         </div>
 
                                         <input

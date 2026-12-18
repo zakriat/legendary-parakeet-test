@@ -79,6 +79,13 @@ document.addEventListener('categorySelected', (event) => {
 // new code for price changes according to time and place
 let consultationTariffs = []
 let selectedConsultationTariff = null
+// Last price the server gave for doctor/service, so clearing an option can restore it
+let basePaymentData = null
+const escapeLabel = (value) => {
+  const div = document.createElement('div')
+  div.textContent = value ?? ''
+  return div.innerHTML
+}
 
 const formatTariffLabel = (value) => {
   if (!value) return ''
@@ -125,6 +132,8 @@ function clearSelectedConsultationTariff() {
   document
     .getElementById('consultation-tariff-summary')
     ?.classList.add('d-none')
+
+  if (basePaymentData) updatePaymentDetails(basePaymentData)
 }
 
 function selectConsultationTariff(tariff) {
@@ -190,6 +199,24 @@ function selectConsultationTariff(tariff) {
    */
   state.totalAmount = Number(tariff.price)
   state.duration = Number(tariff.duration_minutes)
+
+  // Option prices are saved as-is (no tax or discount added), so show exactly that
+  if (basePaymentData) {
+    const price = Number(tariff.price) || 0
+    updatePaymentDetails({
+      ...basePaymentData,
+      priceLabel: tariff.name,
+      price,
+      subtotal: price,
+      tax: 0,
+      total: price,
+      discountAmount: 0,
+      is_inclusive_tax: 0,
+      total_inclusive_tax: 0,
+      is_enable_advance_payment: 0,
+      advancePayableAmount: 0
+    })
+  }
 
   if (state.payment) {
     state.payment.advance_payment_status =
@@ -1596,7 +1623,12 @@ async function fetchDynamicData(state) {
     if (data.is_inclusive_tax == 1) {
       showTaxDetailsInclusive(data.inclusive_tax_data, data.total_inclusive_tax, data.currency)
     }
-    updatePaymentDetails(data)
+    basePaymentData = data
+    if (selectedConsultationTariff) {
+      selectConsultationTariff(selectedConsultationTariff)
+    } else {
+      updatePaymentDetails(data)
+    }
   } catch (error) {
   }
 }
@@ -1647,7 +1679,7 @@ function updatePaymentDetails(data) {
         <!-- Service Price (Original) -->
         <div class="d-flex justify-content-between mb-3">
             <span class="font-size-14">
-                Service Price${data.is_inclusive_tax == 1 ? ' (with inclusive tax)' : ''}:
+                ${data.priceLabel ? escapeLabel(data.priceLabel) : 'Service Price'}${data.is_inclusive_tax == 1 ? ' (with inclusive tax)' : ''}:
             </span>
             <span class="font-size-14 text-primary fw-bold">${data.currency}${(data.price || 0).toFixed(2)}</span>
         </div>
@@ -1696,6 +1728,10 @@ function updatePaymentDetails(data) {
   if (paymentContainer) {
     paymentContainer.innerHTML = paymentDetailsHTML
     initializeSubmitButton()
+    const submitButton = document.getElementById('submitAppointment')
+    if (submitButton && state.selectedTime && state.selectedPaymentMethod) {
+      submitButton.disabled = false
+    }
   } else {
     console.error('Payment container not found!')
   }
@@ -3020,9 +3056,7 @@ async function submitForm() {
                     </div>
                 <span class="fw-bold text-body font-size-14">Total Payment</span>
                 <h4 class="fw-semibold mb-5 pb-2 mt-2">
-                  ${paymentDetails.currency}${(parseFloat(paymentDetails.advancepayment) > 0
-              ? parseFloat(paymentDetails.advancepayment).toFixed(2)
-              : parseFloat(paymentDetails.totalAmount).toFixed(2))}
+                  ${paymentDetails.currency}${parseFloat(paymentDetails.totalAmount || 0).toFixed(2)}
                 </h4>
 
             </div>
