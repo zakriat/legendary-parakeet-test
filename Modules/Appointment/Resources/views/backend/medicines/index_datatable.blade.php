@@ -36,7 +36,7 @@
                 <x-buttons.offcanvas target='#form-offcanvas'>{{ __('messages.new') }} {{ __('medicines.singular_title') }}</x-buttons.offcanvas>
             </x-slot>
         </x-backend.section-header>
-        <table id="datatable" class="table table-striped border table-responsive">
+        <table id="datatable" class="table table-responsive">
         </table>
     </div>
 </div>

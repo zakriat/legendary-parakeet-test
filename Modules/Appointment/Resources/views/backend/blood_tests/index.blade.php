@@ -58,7 +58,7 @@
             </x-slot>
         </x-backend.section-header>
 
-        <table id="datatable" class="table table-striped border table-responsive"></table>
+        <table id="datatable" class="table table-responsive"></table>
 
         {{-- ── Order Blood Test Modal ──────────────────────────────────────────── --}}
         <div class="modal fade" id="orderBloodTestModal" tabindex="-1" aria-labelledby="orderBloodTestLabel" aria-hidden="true">
