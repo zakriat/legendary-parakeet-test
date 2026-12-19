@@ -286,3 +286,9 @@ legend {
 .form-logo {
   width: 130px;
 }
+/* Table headers sit on the primary blue: keep their text white so it stays readable */
+.table thead tr th,
+.table thead tr th a,
+table.dataTable thead th {
+  color: #fff !important;
+}
