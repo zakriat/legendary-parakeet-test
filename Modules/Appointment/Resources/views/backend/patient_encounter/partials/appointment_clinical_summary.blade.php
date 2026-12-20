@@ -83,8 +83,10 @@
                                         $allergy->severity ?? 'unknown'
                                     );
 
+                                    $severity = str_replace(['_', '-'], ' ', $severity);
+
                                     $severityClass = match ($severity) {
-                                        'severe', 'high' => 'severity-high',
+                                        'life threatening', 'critical', 'severe', 'high' => 'severity-high',
                                         'moderate', 'medium' => 'severity-medium',
                                         'mild', 'low' => 'severity-low',
                                         default => 'severity-unknown',
@@ -506,7 +508,11 @@
 
     .allergy-item {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
+        max-width: 100%;
+        min-width: 0;
+        overflow-wrap: anywhere;
         gap: 8px;
         padding: 6px 9px;
         border-radius: 8px;
@@ -518,9 +524,11 @@
     .relationship-badge {
         display: inline-flex;
         padding: 3px 7px;
+        flex-shrink: 0;
         border-radius: 20px;
-        font-size: 10px;
+        font-size: 11px;
         font-weight: 700;
+        white-space: nowrap;
     }
 
     .severity-high {
@@ -565,7 +573,7 @@
 
     .clinical-section-heading small {
         color: #87909e;
-        font-size: 10px;
+        font-size: 11px;
     }
 
     .section-icon {
@@ -619,8 +627,10 @@
     }
 
     .clinical-record-main strong {
+        min-width: 0;
         color: #1e293b;
-        font-size: 12px;
+        font-size: 13px;
+        overflow-wrap: anywhere;
     }
 
     .record-status {
@@ -636,7 +646,7 @@
     .clinical-record small,
     .clinical-detail-grid {
         color: #64748b;
-        font-size: 10px;
+        font-size: 12px;
     }
 
     .clinical-record p,
@@ -644,8 +654,9 @@
     .booking-notes-card p {
         margin: 5px 0 0;
         color: #64748b;
-        font-size: 11px;
+        font-size: 12px;
         line-height: 1.5;
+        overflow-wrap: anywhere;
         white-space: pre-line;
     }
 
@@ -682,13 +693,14 @@
     .observation-item span {
         display: block;
         color: #87909e;
-        font-size: 9px;
+        font-size: 11px;
     }
 
     .social-history-item strong,
     .observation-item strong {
         color: #1e293b;
-        font-size: 11px;
+        font-size: 12px;
+        overflow-wrap: anywhere;
     }
 
     .observation-grid {
@@ -757,11 +769,13 @@
 
     @media (max-width: 575.98px) {
         .clinical-summary-header {
+            flex-wrap: wrap;
             align-items: flex-start;
         }
 
+        /* On phones the #id badge drops onto its own line instead of hiding */
         .clinical-appointment-badge {
-            display: none;
+            margin-left: 54px;
         }
 
         .social-history-grid,

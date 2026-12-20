@@ -439,7 +439,7 @@
                                 for="follow_up_interval"
                                 class="form-label"
                             >
-                                Follow-up after
+                                Follow-up in
                             </label>
 
                             <input
@@ -462,7 +462,7 @@
                                 for="follow_up_interval_unit"
                                 class="form-label"
                             >
-                                Interval unit
+                                Days, weeks or months
                             </label>
 
                             <select
