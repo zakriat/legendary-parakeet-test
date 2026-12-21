@@ -301,7 +301,7 @@ table.dataTable thead > tr > th.sorting_asc::after,
 table.dataTable thead > tr > th.sorting_desc::before,
 table.dataTable thead > tr > th.sorting_desc::after {
   color: #fff !important;
-  opacity: 0.45 !important;
+  opacity: 0.75 !important;
 }
 
 table.dataTable thead > tr > th.sorting_asc::before,
@@ -316,5 +316,17 @@ html[data-bs-theme="light"] #sidebar-menu .sub-nav .nav-link.active *,
 html[data-bs-theme="light"] #sidebar-menu .sub-nav .active > .nav-link,
 html[data-bs-theme="light"] #sidebar-menu .sub-nav .active > .nav-link * {
   color: var(--bs-primary) !important;
+  font-weight: 600;
+}
+
+/* A menu group whose page is open but which is collapsed (or hovered while collapsed) has a pale
+   background, so the Custom CSS box's white text vanishes: use primary text on the pale background. */
+html[data-bs-theme="light"] #sidebar-menu .active > .nav-link[aria-expanded="false"],
+html[data-bs-theme="light"] #sidebar-menu .active > .nav-link[aria-expanded="false"] * {
+  color: var(--bs-primary) !important;
+}
+
+html[data-bs-theme="light"] #sidebar-menu .active > .nav-link[aria-expanded="false"] {
+  background: var(--bs-primary-bg-subtle) !important;
   font-weight: 600;
 }

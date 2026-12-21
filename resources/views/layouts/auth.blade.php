@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="{{ asset('css/custom.css') }}">
     <link rel="stylesheet" href="{{ asset('css/pro.css') }}">
     <link rel="stylesheet" href="{{ asset('css/rtl.css') }}">
-    <link rel="stylesheet" href="{{ asset('custom-css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ asset('custom-css/dashboard.css') }}?v={{ @filemtime(public_path('custom-css/dashboard.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/customizer.css') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">

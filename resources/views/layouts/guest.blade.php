@@ -19,7 +19,7 @@
 
     <!-- Styles -->
     <link rel="stylesheet" href="{{ mix('css/backend.css') }}">
-    <link rel="stylesheet" href="{{ asset('custom-css/dashboard.css') }}">
+    <link rel="stylesheet" href="{{ asset('custom-css/dashboard.css') }}?v={{ @filemtime(public_path('custom-css/dashboard.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/customizer.css') }}">
     @if (isset($styles))
         {{ $styles }}

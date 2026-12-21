@@ -200,13 +200,13 @@
     @if($data->referral)
         <button
             type="button"
-            class="btn btn-icon text-primary p-0 fs-5"
-            data-bs-toggle="tooltip"
+            class="btn btn-sm btn-outline-dark"
             onclick="openReferralModal({{ $data->id }})"
             title="View or edit referral"
             aria-label="View or edit referral for appointment {{ $data->id }}"
         >
-            <i class="ph ph-stethoscope"></i>
+            <i class="fa-solid fa-user-doctor"></i>
+            Referral
         </button>
 
         <a
@@ -217,20 +217,18 @@
             class="btn btn-icon text-danger p-0 fs-5"
             data-bs-toggle="tooltip"
             title="Download referral PDF"
-            aria-label="Download referral PDF for appointment {{ $data->id }}"
+            aria-label="Download referral PDF"
         >
             <i class="ph ph-file-pdf"></i>
         </a>
     @else
         <button
             type="button"
-            class="btn btn-icon text-warning p-0 fs-5"
-            data-bs-toggle="tooltip"
+            class="btn btn-sm btn-outline-dark"
             onclick="openReferralModal({{ $data->id }})"
             title="Complete referral"
-            aria-label="Complete referral for appointment {{ $data->id }}"
         >
-            <i class="ph ph-note-pencil"></i>
+            Complete referral
         </button>
     @endif
 @endif

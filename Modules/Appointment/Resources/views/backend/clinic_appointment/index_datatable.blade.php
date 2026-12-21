@@ -193,6 +193,14 @@
         <link rel="stylesheet" href="{{ mix('modules/appointment/style.css') }}">
         <!-- DataTables Core and Extensions -->
         <link rel="stylesheet" href="{{ asset('vendor/datatable/datatables.min.css') }}">
+        {{-- Pushed into <head> so it loads after backend.css: dropstart draws its caret with ::before --}}
+        <style>
+            .appointment-more-actions.dropstart > .dropdown-toggle::before,
+            .appointment-more-actions.dropstart > .dropdown-toggle::after {
+                content: none !important;
+                display: none !important;
+            }
+        </style>
     @endpush
     <style>
         .disabled-cell {
@@ -250,11 +258,6 @@
             border-color: #111;
         }
 
-        /* dropstart draws its caret with ::before, so hide both */
-        .appointment-more-actions > .dropdown-toggle::before,
-        .appointment-more-actions > .dropdown-toggle::after {
-            display: none;
-        }
 
         .appointment-more-actions .dropdown-menu {
             min-width: 225px;
@@ -1542,17 +1545,19 @@ if (
                         ) {
                             const labelledElement =
                                 action.matches(
-                                    '[title], [aria-label]'
+                                    '[title], [data-bs-original-title], [aria-label]'
                                 )
                                     ? action
                                     : action.querySelector(
-                                        '[title], [aria-label]'
+                                        '[title], [data-bs-original-title], [aria-label]'
                                     )
 
+                            // Bootstrap tooltips move title into data-bs-original-title
                             const title =
-                                labelledElement?.getAttribute(
-                                    'title'
-                                )?.trim()
+                                (labelledElement?.getAttribute('title') ||
+                                    labelledElement?.getAttribute(
+                                        'data-bs-original-title'
+                                    ))?.trim()
 
                             const ariaLabel =
                                 labelledElement?.getAttribute(
