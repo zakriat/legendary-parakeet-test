@@ -95,7 +95,7 @@
                         </div>
                     </div>
                 </div>
-                @if($data->incident_type==1)
+                @if($data?->incident_type == 1)
                 <div class="d-flex align-items-center justify-content-end">
                     <x-buttons.create title="">
                         {{__('messages.lbl_reply')}}

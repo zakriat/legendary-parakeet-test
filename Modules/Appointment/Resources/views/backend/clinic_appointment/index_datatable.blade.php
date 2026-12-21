@@ -250,6 +250,8 @@
             border-color: #111;
         }
 
+        /* dropstart draws its caret with ::before, so hide both */
+        .appointment-more-actions > .dropdown-toggle::before,
         .appointment-more-actions > .dropdown-toggle::after {
             display: none;
         }

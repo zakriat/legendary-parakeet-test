@@ -292,3 +292,29 @@ legend {
 table.dataTable thead th {
   color: #fff !important;
 }
+
+/* Sort arrows sit on the blue header too: draw them white (faded until the column is sorted) */
+table.dataTable thead > tr > th.sorting::before,
+table.dataTable thead > tr > th.sorting::after,
+table.dataTable thead > tr > th.sorting_asc::before,
+table.dataTable thead > tr > th.sorting_asc::after,
+table.dataTable thead > tr > th.sorting_desc::before,
+table.dataTable thead > tr > th.sorting_desc::after {
+  color: #fff !important;
+  opacity: 0.45 !important;
+}
+
+table.dataTable thead > tr > th.sorting_asc::before,
+table.dataTable thead > tr > th.sorting_desc::after {
+  opacity: 1 !important;
+}
+
+/* Active item inside an open menu group sits on a light background: use primary text, not white.
+   One class more specific than the Custom CSS box's white rule, so it wins without editing that box. */
+html[data-bs-theme="light"] #sidebar-menu .sub-nav .nav-link.active,
+html[data-bs-theme="light"] #sidebar-menu .sub-nav .nav-link.active *,
+html[data-bs-theme="light"] #sidebar-menu .sub-nav .active > .nav-link,
+html[data-bs-theme="light"] #sidebar-menu .sub-nav .active > .nav-link * {
+  color: var(--bs-primary) !important;
+  font-weight: 600;
+}
