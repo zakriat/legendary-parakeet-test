@@ -5,6 +5,8 @@ namespace Modules\Clinic\Http\Requests;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Validation\Rule;
+use Modules\Clinic\Models\ClinicsCategory;
 
 class ClinicsCategoryRequest extends FormRequest
 {
@@ -18,6 +20,7 @@ class ClinicsCategoryRequest extends FormRequest
             case 'post':
                 return [
                     'name' => 'required|string|max:255|unique:clinics_categories,name',
+                    'parent_id' => 'required|integer|exists:clinics_services,id',
                     'status' => 'boolean',
                     'file_url' => 'nullable|image|mimes:jpeg,jpg,png,gif|max:2048',
                 ];
@@ -26,6 +29,11 @@ class ClinicsCategoryRequest extends FormRequest
             case 'patch':
                 return [
                     'name' => 'required|string|max:255|unique:clinics_categories,name,'.$id,
+                    // Older top-level categories have no service and must stay editable
+                    'parent_id' => [
+                        Rule::requiredIf(fn () => ClinicsCategory::whereKey($id)->whereNotNull('parent_id')->exists()),
+                        'nullable', 'integer', 'exists:clinics_services,id',
+                    ],
                     'status' => 'boolean',
                     'file_url' => 'nullable|image|mimes:jpeg,jpg,png,gif|max:2048',
                     'remove_image' => 'nullable|in:0,1',
@@ -45,6 +53,8 @@ class ClinicsCategoryRequest extends FormRequest
             'name.required' => 'Category name is required.',
             'name.unique' => 'This category name already exists. Please choose a different name.',
             'name.max' => 'Category name cannot exceed 255 characters.',
+            'parent_id.required' => 'Please choose a service for this category.',
+            'parent_id.exists' => 'The chosen service no longer exists. Please choose another one.',
             'status.boolean' => 'Status must be a valid boolean value.',
             'file_url.image' => 'The uploaded file must be an image.',
             'file_url.mimes' => 'The image must be a file of type: jpeg, jpg, png, gif.',

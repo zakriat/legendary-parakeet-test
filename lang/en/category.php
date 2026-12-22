@@ -46,7 +46,7 @@ return [
     'no_doctor_required' => 'No - No Doctor Needed',
     'doctor_optional' => 'Optional - Doctor Optional',
     'lbl_assign_doctors' => 'Assign Doctors (Optional)',
-    'assign_doctors_note' => 'You can assign doctors now or later from the doctor edit page',
+    'assign_doctors_note' => 'Patients see only the ticked doctors who also offer this service. Tick none to show every doctor who offers it.',
 
 
 ];

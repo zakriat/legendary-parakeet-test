@@ -81,6 +81,19 @@ class Doctor extends BaseModel
     }
 
     /**
+     * Doctors bookable for a category: the assigned ones, or everyone when no active doctor is assigned.
+     */
+    public function scopeForCategory($query, $categoryId)
+    {
+        $assigned = DoctorCategoryMapping::active()
+            ->forCategory($categoryId)
+            ->whereHas('doctor', fn ($q) => $q->where('status', 1))
+            ->pluck('doctor_id');
+
+        return $assigned->isEmpty() ? $query : $query->whereIn('doctor_id', $assigned);
+    }
+
+    /**
      * Get all categories assigned to this doctor (many-to-many).
      */
     public function categories()

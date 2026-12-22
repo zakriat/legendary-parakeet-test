@@ -1426,6 +1426,13 @@ class AppointmentController extends Controller
                 ->value('id')
             : null;
 
+        if ($data['category_id'] && !Doctor::whereKey($doctor->id)->forCategory($data['category_id'])->exists()) {
+            return response()->json([
+                'message' => 'This doctor is not available for the chosen category. Please choose another doctor.',
+                'errors' => ['selectedDoctor' => ['This doctor is not available for the chosen category. Please choose another doctor.']],
+            ], 422);
+        }
+
         $currency = Currency::where('is_primary', 1)->first();
         $currencySymbol = $currency ? $currency->currency_symbol : '$';
 

@@ -37,7 +37,7 @@ class ClincsCategoryExport implements FromCollection, WithHeadings, WithEvents, 
      */
     public function collection()
     {
-        $query = ClinicsCategory::with('media', 'mainCategory')->orderBy('updated_at', 'desc');
+        $query = ClinicsCategory::with('media', 'service')->orderBy('updated_at', 'desc');
 
 
         $query->whereDate('created_at', '>=', $this->dateRange[0]);
@@ -59,7 +59,7 @@ class ClincsCategoryExport implements FromCollection, WithHeadings, WithEvents, 
                         break;
 
                     case 'parent_id':
-                        $selectedData[$column] = optional($row->mainCategory)->name;
+                        $selectedData[$column] = optional($row->service)->name;
                         break;
 
                     case 'featured':

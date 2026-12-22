@@ -141,7 +141,7 @@
         {
             data: 'parent_id',
             name: 'parent_id',
-            title: "{{ __('category.parent_category') }}",
+            title: "{{ __('category.lbl_service') }}",
             width: '15%'
         },
 

@@ -75,8 +75,7 @@
                     <label class="form-label">{{ __('category.lbl_requires_doctor') }} <span class="text-danger">*</span></label>
                     <select name="service_classification" class="form-select" required>
                         <option value="doctor_required">{{ __('category.doctor_required') }}</option>
-                        <option value="no_doctor_required">{{ __('category.no_doctor_required') }}</option>
-                        <option value="doctor_optional">{{ __('category.doctor_optional') }}</option>
+                        {{-- "No doctor" and "optional" are hidden until booking works without a doctor --}}
                     </select>
                 </div>
 
@@ -169,12 +168,14 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Load parent services (not categories!)
-    function loadParentServices(selectedId = null) {
+    function loadParentServices(selectedId = null, selectedName = null) {
         $.get(routes.parentServices, function (res) {
             if (res.status) {
                 const select = $('#parent-service-select');
                 select.empty().append(`<option value="">Select Service...</option>`);
                 res.data.forEach(s => select.append(`<option value="${s.id}">${s.name}</option>`));
+                // Inactive services are not in the list; keep the saved one selectable
+                if (selectedName && !res.data.some(s => s.id == selectedId)) select.append(new Option(selectedName, selectedId));
                 if (selectedId) select.val(selectedId).trigger('change');
             }
         });
@@ -236,6 +237,8 @@ document.addEventListener('DOMContentLoaded', function () {
     window.loadCategoryData = function(id) {
         categoryId = id; // Set the category ID for update
         $('#category-id').val(id); // Set the hidden ID field
+        $('#doctors-container').empty(); // Not saved until this category's doctors have loaded
+        $('#name-error, #parent-error, #price-error').hide().text('');
         
         console.log('Loading category data for edit:', { id, categoryId });
         
@@ -246,12 +249,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 $('input[name="name"]').val(d.name);
                 $('textarea[name="description"]').val(d.description);
                 $('input[name="price"]').val(d.price || '');
-                $('select[name="service_classification"]').val(d.service_classification || 'doctor_required');
                 $('#category-featured').prop('checked', d.featured == 1);
                 $('#form-status-toggle').prop('checked', d.status == 1);
                 
                 // Load parent services first, then set the selected value
-                loadParentServices(d.parent_id);
+                loadParentServices(d.parent_id, d.service_name);
                 
                 // Load doctors and set assigned ones
                 if (d.assigned_doctors && d.assigned_doctors.length > 0) {
@@ -304,7 +306,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let hasError = false;
         const nameInput = $('input[name="name"]');
         const nameError = $('#name-error');
-        nameError.hide().text('');
+        $('#name-error, #parent-error, #price-error').hide().text('');
         if (!nameInput.val() || nameInput.val().trim() === '') {
             nameError.text('{{ __('messages.name_this_field_is_required') }}');
             nameError.show();
@@ -315,6 +317,11 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const formData = new FormData(form[0]);
+
+        // Unticked boxes send nothing, so say explicitly that no doctor is assigned
+        if ($('#doctors-container input').length && !$('#doctors-container input:checked').length) {
+            formData.set('doctor_ids', '');
+        }
         
         // Ensure boolean values are properly set
         formData.set('featured', $('#category-featured').is(':checked') ? '1' : '0');
@@ -383,9 +390,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 
                 // Display inline validation errors
                 const resp = xhr.responseJSON || {};
-                if (resp.errors && resp.errors.name) {
-                    nameError.text(resp.errors.name.join(', ')).show();
-                }
+                const errors = resp.errors || {};
+                const errorMessage = resp.message || 'Could not save the category. Please try again.';
+                if (errors.name) nameError.text(errors.name.join(', ')).show();
+                if (errors.parent_id) $('#parent-error').text(errors.parent_id.join(', ')).show();
+                if (errors.price) $('#price-error').text(errors.price.join(', ')).show();
                 
                 // Show error toast message
                 if (typeof window.errorSnackbar === 'function') {

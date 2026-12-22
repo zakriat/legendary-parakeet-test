@@ -73,6 +73,11 @@ class DoctorController extends Controller
             }
             
 
+            // Booking flow: the category (service option) the patient picked
+            if (isset($filter['booking_category_id'])) {
+                $doctor_list = $doctor_list->forCategory($filter['booking_category_id']);
+            }
+
             if (isset($filter['category_id'])) {
                 $category_id = $filter['category_id'];
                 $doctor_list = $doctor_list->whereHas('doctorclinic.clinics.specialty', function ($query) use ($category_id) {

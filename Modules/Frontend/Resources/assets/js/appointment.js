@@ -73,7 +73,12 @@ document.addEventListener('input', (event) => {
 
 // Category cards on the booking page dispatch this when the patient picks one
 document.addEventListener('categorySelected', (event) => {
-  updateState({ bookingCategoryId: Number(event.detail.categoryId) || null })
+  const bookingCategoryId = Number(event.detail.categoryId) || null
+  if (bookingCategoryId === state.bookingCategoryId) return
+  // Another category can have other doctors, so the patient picks the doctor again
+  updateState({ bookingCategoryId, selectedDoctor: null, selectedDoctorName: null })
+  const doctorCard = document.getElementById('selected-doctor-container')
+  if (doctorCard) doctorCard.innerHTML = ''
 })
 
 // new code for price changes according to time and place
@@ -1347,7 +1352,7 @@ function loadStepContent(step) {
           return {
             clinic_id: state.selectedClinic,
             service_id: state.selectedService,
-            category_id: state.selectedCategory // Add category filter
+            booking_category_id: state.bookingCategoryId
           }
         },
         onLoadComplete: () => {

@@ -1295,15 +1295,16 @@ class ServiceFormHandler {
             method: 'POST',
             body: formData,
             headers: {
+                'Accept': 'application/json',
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
             }
         });
 
+        const result = await response.json().catch(() => ({}));
         if (!response.ok) {
-            throw new Error('Network response was not ok');
+            throw new Error(result.message || 'Could not save the service. Please try again.');
         }
-        console.log('Response status:', response);
-        return await response.json();
+        return result;
     }
 
     handleSuccess() {

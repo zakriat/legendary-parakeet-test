@@ -17,6 +17,8 @@ use Modules\RequestService\Models\RequestService;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 use Modules\Clinic\Http\Requests\ClinicsCategoryRequest;
+use Modules\Clinic\Models\DoctorCategoryMapping;
+use Modules\Clinic\Models\DoctorClinicMapping;
 
 class ClinicsCategoryController extends Controller
 {
@@ -68,7 +70,7 @@ class ClinicsCategoryController extends Controller
             ],
             [
                 'value' => 'parent_id',
-                'text' => __('category.parent_category'),
+                'text' => __('category.lbl_service'),
             ],
             [
                 'value' => 'featured',
@@ -199,7 +201,7 @@ class ClinicsCategoryController extends Controller
     public function index_data(Datatables $datatable, Request $request)
     {
         $module_name = $this->module_name;
-        $query = ClinicsCategory::with('mainCategory');
+        $query = ClinicsCategory::with('service');
 
         $filter = $request->filter;
 
@@ -228,7 +230,7 @@ class ClinicsCategoryController extends Controller
             })
 
             ->editColumn('parent_id', function ($data) {
-                return $data->mainCategory->name ?? '-';
+                return $data->service->name ?? '-';
             })
             ->addColumn('action', function ($data) use ($module_name) {
                 return view('clinic::backend.categories.action_column', compact('module_name', 'data'));
@@ -399,6 +401,19 @@ class ClinicsCategoryController extends Controller
         return view('clinic::create');
     }
 
+    private function syncDoctors(ClinicsCategory $category, array $doctorIds)
+    {
+        DoctorCategoryMapping::where('category_id', $category->id)->whereNotIn('doctor_id', $doctorIds)->delete();
+
+        // One row per clinic the doctor works at; existing rows keep their charges
+        foreach (DoctorClinicMapping::whereIn('doctor_id', $doctorIds)->get() as $row) {
+            DoctorCategoryMapping::updateOrCreate(
+                ['category_id' => $category->id, 'doctor_id' => $row->doctor_id, 'clinic_id' => $row->clinic_id],
+                ['status' => 1]
+            );
+        }
+    }
+
     /**
      * Store a newly created resource in storage.
      */
@@ -421,18 +436,8 @@ class ClinicsCategoryController extends Controller
                 storeMediaFile($query, $request->file('file_url'));
             }
 
-            // Handle doctor assignments (if provided)
-            if ($request->has('doctor_ids') && is_array($request->doctor_ids)) {
-                $clinicId = \Modules\Clinic\Models\Clinics::first()->id ?? 2; // Get first clinic or default to 2
-                
-                foreach ($request->doctor_ids as $doctorId) {
-                    \Modules\Clinic\Models\DoctorCategoryMapping::create([
-                        'doctor_id' => $doctorId,
-                        'category_id' => $query->id,
-                        'clinic_id' => $clinicId,
-                        'status' => 1
-                    ]);
-                }
+            if ($request->has('doctor_ids')) {
+                $this->syncDoctors($query, (array) $request->doctor_ids);
             }
 
             $message = __('messages.create_form', ['form' => __('category.singular_title')]);
@@ -476,6 +481,7 @@ class ClinicsCategoryController extends Controller
 
         $data['file_url'] = $data->file_url;
         $data['category_name'] = $data->mainCategory->name ?? null;
+        $data['service_name'] = $data->service()->value('name');
         
         // Load assigned doctors
         $assignedDoctors = \Modules\Clinic\Models\DoctorCategoryMapping::where('category_id', $id)
@@ -524,24 +530,9 @@ class ClinicsCategoryController extends Controller
                 $query->clearMediaCollection('file_url');
             }
 
-            // Handle doctor assignments (if provided)
+            // Sent empty when every doctor is unticked
             if ($request->has('doctor_ids')) {
-                $clinicId = \Modules\Clinic\Models\Clinics::first()->id ?? 2;
-                
-                // Remove existing assignments
-                \Modules\Clinic\Models\DoctorCategoryMapping::where('category_id', $id)->delete();
-                
-                // Add new assignments
-                if (is_array($request->doctor_ids)) {
-                    foreach ($request->doctor_ids as $doctorId) {
-                        \Modules\Clinic\Models\DoctorCategoryMapping::create([
-                            'doctor_id' => $doctorId,
-                            'category_id' => $id,
-                            'clinic_id' => $clinicId,
-                            'status' => 1
-                        ]);
-                    }
-                }
+                $this->syncDoctors($query, (array) $request->doctor_ids);
             }
 
             $message = __('messages.update_form', ['form' => __('category.singular_title')]);
