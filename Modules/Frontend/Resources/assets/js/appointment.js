@@ -741,6 +741,8 @@ document.addEventListener('DOMContentLoaded', () => {
     otherPatientsSection.classList.toggle('d-none', !this.checked);
     if (this.checked) {
       loadOtherPatients();
+    } else {
+      otherpatient_id = null;
     }
   });
 

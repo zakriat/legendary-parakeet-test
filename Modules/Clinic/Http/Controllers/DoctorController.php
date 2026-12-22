@@ -440,7 +440,8 @@ class DoctorController extends Controller
                 $bookedSlots = [];
 
                 foreach ($appointmentData as $appointment) {
-                    $startTime = Carbon::parse($appointment->start_date_time)->setTimezone($timezone);
+                    // appointment_time is always clinic time; start_date_time is UTC for quick bookings
+                    $startTime = Carbon::parse($appointment->appointment_time ?? $appointment->start_date_time);
                     $startTime = strtotime($startTime);
                     $duration = $appointment->duration;
 
@@ -2234,6 +2235,14 @@ class DoctorController extends Controller
             });
         }
         
+        if ($request->filled('service_id')) {
+            $query->whereHas('doctorService', fn ($q) => $q->where('service_id', $request->service_id));
+        }
+
+        if ($request->filled('booking_category_id')) {
+            $query->forCategory($request->booking_category_id);
+        }
+
         // Apply search term filter
         if ($request->has('q') && !empty(trim($request->q))) {
             $term = trim($request->q);

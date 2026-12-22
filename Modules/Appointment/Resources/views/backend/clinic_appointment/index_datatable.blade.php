@@ -67,22 +67,8 @@
                         data-bs-target="#offcanvasExample" aria-controls="offcanvasExample"><i
                             class="ph ph-funnel"></i>{{ __('messages.advance_filter') }}</button>
 
-                    {{-- @hasPermission('add_clinic_appointment_list')
-                        <x-buttons.offcanvas target='#form-offcanvas' title="{{ __('messages.create') }} {{ __($module_title) }}">
-                            {{ __('messages.new') }} </x-buttons.offcanvas>
-                    @endhasPermission --}}
-                    
                     @hasPermission('add_clinic_appointment_list')
-                        {{-- Button to open offcanvas --}}
-                        <button type="button"
-                            class="btn btn-primary"
-                            data-bs-toggle="offcanvas"
-                            data-bs-target="#form-offcanvas"
-                            aria-controls="form-offcanvas">
-                            <i class="ph ph-plus-circle me-1"></i>{{ __('messages.new') }}
-                        </button>
-
-                        {{-- Offcanvas with form --}}
+                        {{-- Booking form, opened by the Appointment button in sub-header.blade.php --}}
                         <div class="offcanvas offcanvas-end appointment-booking-offcanvas" tabindex="-1" id="form-offcanvas" aria-labelledby="formOffcanvasLabel">
                             <div class="offcanvas-header border-bottom">
                                 <h6 class="m-0 h5" id="formOffcanvasLabel">

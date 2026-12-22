@@ -168,7 +168,8 @@ class QuickBookingsController extends Controller
 
                 foreach ($appointmentData as $appointment) {
 
-                    $startTime = Carbon::parse($appointment->start_date_time)->setTimezone($timezone);
+                    // appointment_time is always clinic time; start_date_time is UTC for quick bookings
+                    $startTime = Carbon::parse($appointment->appointment_time ?? $appointment->start_date_time);
                     $startTime = strtotime($startTime);
                     $duration = $appointment->duration;
 

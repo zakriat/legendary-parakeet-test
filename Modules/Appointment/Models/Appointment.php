@@ -38,8 +38,8 @@ class Appointment extends BaseModel
 
     const CUSTOM_FIELD_MODEL = 'Modules\Appointment\Models\Appointment';
 
-    protected $fillable = ['status', 'start_date_time', 'user_id','
-                            otherpatient_id', 'clinic_id', 'doctor_id', 'appointment_extra_info', 
+    protected $fillable = ['status', 'start_date_time', 'user_id',
+                            'otherpatient_id', 'clinic_id', 'doctor_id', 'appointment_extra_info',
                             'appointment_date', 'appointment_time', 'service_id', 'category_id', 'triage_id', 
                             'linked_appointment_id', 'ordered_by', 'total_amount', 'service_amount', 'service_price', 
                             'duration', 'advance_payment_amount', 'advance_paid_amount', 'is_quick_booking',

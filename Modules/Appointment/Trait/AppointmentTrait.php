@@ -12,9 +12,32 @@ use Modules\Appointment\Models\PatientEncounter;
 use Modules\Appointment\Models\AppointmentTransaction;
 use Modules\Appointment\Models\BillingRecord;
 use Modules\Tax\Models\TaxService;
+use Carbon\Carbon;
 
 trait AppointmentTrait
 {
+
+    /**
+     * Same overlap rule as the slot lists: an existing booking blocks new starts
+     * from (its start - its duration) up to, not including, (its start + its duration).
+     * $newStart is clinic time without a timezone, like appointment_time.
+     * shortcut: two saves in the same instant can still both pass; add a DB lock if that is ever seen.
+     */
+    protected function slotIsTaken($doctorUserId, $date, Carbon $newStart): bool
+    {
+        return Appointment::where('appointment_date', $date)
+            ->where('doctor_id', $doctorUserId)
+            ->where('status', '!=', 'cancelled')
+            ->get(['appointment_time', 'start_date_time', 'duration'])
+            ->contains(function ($existing) use ($newStart) {
+                $time = Carbon::parse($existing->appointment_time ?? $existing->start_date_time)->format('H:i');
+                $start = $newStart->copy()->setTimeFromTimeString($time);
+                $minutes = (int) $existing->duration;
+
+                return $newStart->gte($start->copy()->subMinutes($minutes))
+                    && $newStart->lt($start->copy()->addMinutes($minutes));
+            });
+    }
 
     public function getServiceAmount($service_id, $doctor_id, $clinic_id)
     {

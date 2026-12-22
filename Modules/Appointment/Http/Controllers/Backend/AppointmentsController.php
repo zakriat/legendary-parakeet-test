@@ -27,6 +27,10 @@ use Modules\Clinic\Models\ClinicServiceMapping;
 use Modules\Clinic\Models\Clinics;
 use Modules\Clinic\Models\ClinicsService;
 use Modules\Clinic\Models\Doctor;
+use Modules\Clinic\Models\ClinicsCategory;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Modules\Commission\Models\CommissionEarning;
 use Modules\Constant\Models\Constant;
 use Modules\Appointment\Trait\EncounterTrait;
@@ -398,6 +402,7 @@ class AppointmentsController extends Controller
         'social_history' => ['nullable', 'array'],
         'family_history' => ['nullable', 'array'],
         'observations' => ['nullable', 'array'],
+        'otherpatient_id' => ['nullable', Rule::exists('other_patients', 'id')->where('user_id', $request->patient_id)],
     ]);
 
     $formData = $request->all(); // keep original form data separate
@@ -412,6 +417,22 @@ class AppointmentsController extends Controller
         setting('default_time_zone')
     );
 
+    if ($this->slotIsTaken($formData['doctor_id'], $formData['appointment_date'], Carbon::parse($formData['appointment_date'] . ' ' . $formData['appointment_time']))) {
+        throw ValidationException::withMessages(['appointment_time' => 'Sorry, that time was just booked. Please choose another time.']);
+    }
+
+    // Same category rules as patient booking: an active category of the booked service, and a doctor allowed for it
+    $formData['category_id'] = $request->filled('category_id')
+        ? ClinicsCategory::whereKey((int) $request->category_id)
+            ->where('parent_id', $formData['service_id'])
+            ->where('status', 1)
+            ->value('id')
+        : null;
+
+    if ($formData['category_id'] && !Doctor::where('doctor_id', $formData['doctor_id'])->forCategory($formData['category_id'])->exists()) {
+        throw ValidationException::withMessages(['doctor_id' => 'This doctor is not available for the chosen category. Please choose another doctor.']);
+    }
+
     $booking = app(AppointmentBookingService::class)->pricing($formData);
     $serviceData = $booking['service_data'];
     $formData = array_merge($formData, $booking['attributes']);
@@ -422,14 +443,27 @@ class AppointmentsController extends Controller
         $formData['advance_payment_amount'] = $service->advance_payment_amount;
     }
     $formData['appointment_extra_info'] = $formData['appointment_extra_info'] ?? null;
-// dd($formData);
-    // Create appointment record
-    $appointment = Appointment::create($formData);
 
-    app(AppointmentBookingService::class)->storeClinicalHistory(
-        $appointment,
-        $request->only(['conditions', 'medications', 'allergies', 'social_history', 'family_history', 'observations'])
-    );
+    // All or nothing, so a failed save can be retried without leaving a half-made booking behind
+    $appointment = DB::transaction(function () use ($request, $formData) {
+        $appointment = Appointment::create($formData);
+
+        app(AppointmentBookingService::class)->storeClinicalHistory(
+            $appointment,
+            $request->only(['conditions', 'medications', 'allergies', 'social_history', 'family_history', 'observations'])
+        );
+
+        if ($request->hasFile('file_url')) {
+            storeMediaFile($appointment, $request->file('file_url'));
+        }
+
+        // The admin form sends the payment method with the booking; other callers still use save-payment
+        if (in_array($request->transaction_type, ['cash', 'card', 'online'], true)) {
+            $this->savePayment(new Request(['id' => $appointment->id, 'transaction_type' => $request->transaction_type]));
+        }
+
+        return $appointment;
+    });
 
     // Link recent audio recordings to this appointment
     \App\Models\AudioTranscription::where('user_id', $appointment->user_id)
@@ -437,6 +471,25 @@ class AppointmentsController extends Controller
         ->where('created_at', '>=', now()->subHours(2)) // Only recordings from last 2 hours
         ->update(['appointment_id' => $appointment->id]);
 
+    // The booking is saved by now, so a video link or notification error must not look like a failed save
+    rescue(fn () => $this->afterBooking($appointment, $service));
+
+    // Advance payment calculation
+    if ($service && $service->is_enable_advance_payment == 1) {
+        $percentage = (float) $service->advance_payment_amount;
+        $appointment->advance_paid_amount = ($serviceData['total_amount'] * $percentage) / 100;
+    }
+    $appointment->advance_paid_amount = $appointment->advance_paid_amount ?? 0;
+
+    return response()->json([
+        'message' => 'Your Appointment has been booked successfully.',
+        'data' => $appointment,
+        'status' => true
+    ], 200);
+}
+
+    private function afterBooking(Appointment $appointment, ?ClinicsService $service): void
+{
     // Telemedicine link creation
     // if ($service && $service->is_video_consultancy == 1) {
     //     $setting = Setting::whereIn('name', ['google_meet_method', 'is_zoom'])->first();
@@ -516,14 +569,6 @@ if ($isVideoAppointment) {
     }
 }
 
-    // Upload medical files
-    // if ($request->hasFile('medical_report')) {
-    //     storeMediaFile($appointment, $request->file('medical_report'));
-    // }
-    if ($request->hasFile('file_url')) {
-        storeMediaFile($appointment, $request->file('file_url'));
-    }
-
     // Common notification data
     $clinic_data = Clinics::with('receptionist')->where('id', $appointment->clinic_id)->first();
     $receptionist = Receptionist::with('users')->where('clinic_id',$appointment->clinic_id)->first();
@@ -553,19 +598,6 @@ if ($isVideoAppointment) {
     ];
 
     $this->sendNotificationOnBookingUpdate('new_appointment', $notification_data);
-
-    // Advance payment calculation
-    if ($service && $service->is_enable_advance_payment == 1) {
-        $percentage = (float) $service->advance_payment_amount;
-        $appointment->advance_paid_amount = ($serviceData['total_amount'] * $percentage) / 100;
-    }
-    $appointment->advance_paid_amount = $appointment->advance_paid_amount ?? 0;
-
-    return response()->json([
-        'message' => 'Your Appointment has been booked successfully.',
-        'data' => $appointment,
-        'status' => true
-    ], 200);
 }
 
 

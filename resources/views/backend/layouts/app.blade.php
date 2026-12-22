@@ -238,9 +238,14 @@
         </div>
     </div>
 
-    <div data-render="global-booking">
-        @include('appointment::backend.appointment.global-appoitment')
-    </div>
+    {{-- Shared by several admin pages that don't load these themselves --}}
+    <link rel="stylesheet" href="{{ mix('modules/appointment/style.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.1.0-rc.0/js/select2.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/18.1.1/css/intlTelInput.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/18.1.1/js/intlTelInput.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/18.1.1/js/utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
     @php
         $multiVendorEnabled = multiVendor();

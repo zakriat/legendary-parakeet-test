@@ -18,7 +18,6 @@ $currencySymbol = Currency::defaultSymbol();
 <form id="clinic-appointment-form" enctype="multipart/form-data" class="d-flex flex-column h-100">
 @csrf
 <input type="hidden" name="status" value="pending">
-<input type="hidden" name="appointment_id" id="appointment_id" value="">
 
 {{-- Main content without extra scroll --}}
 <div class="flex-grow-1">
@@ -99,19 +98,6 @@ $currencySymbol = Currency::defaultSymbol();
                 </div>
             </div>
 
-            {{-- Doctor Selection --}}
-            <div class="col-md-6">
-                <label class="form-label">{{ __('appointment.lbl_select_doctor') }} <span class="text-danger">*</span></label>
-                <div class="position-relative">
-                    <select id="doctor-select" class="form-select select2" name="doctor_id" data-placeholder="{{ __('appointment.lbl_select_doctor') }}">
-                        <option value=""></option>
-                    </select>
-                    <div id="doctor-loader" class="position-absolute top-50 start-50 translate-middle d-none" role="status">
-                        <i class="fas fa-spinner fa-spin text-primary"></i>
-                    </div>
-                </div>
-            </div>
-
             {{-- Service Selection --}}
             <div class="col-md-6">
                 <label class="form-label">{{ __('appointment.lbl_select_service') }} <span class="text-danger">*</span></label>
@@ -120,6 +106,27 @@ $currencySymbol = Currency::defaultSymbol();
                         <option value=""></option>
                     </select>
                     <div id="service-loader" class="position-absolute top-50 start-50 translate-middle d-none" role="status">
+                        <i class="fas fa-spinner fa-spin text-primary"></i>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Category Selection: only shown when the service has categories --}}
+            <div class="col-md-6 d-none" id="category-field">
+                <label class="form-label">{{ __('messages.select_category') }} <span class="text-danger">*</span></label>
+                <select id="category-select" class="form-select select2" name="category_id" data-placeholder="{{ __('messages.select_category') }}">
+                    <option value=""></option>
+                </select>
+            </div>
+
+            {{-- Doctor Selection --}}
+            <div class="col-md-6">
+                <label class="form-label">{{ __('appointment.lbl_select_doctor') }} <span class="text-danger">*</span></label>
+                <div class="position-relative">
+                    <select id="doctor-select" class="form-select select2" name="doctor_id" data-placeholder="{{ __('appointment.lbl_select_doctor') }}">
+                        <option value=""></option>
+                    </select>
+                    <div id="doctor-loader" class="position-absolute top-50 start-50 translate-middle d-none" role="status">
                         <i class="fas fa-spinner fa-spin text-primary"></i>
                     </div>
                 </div>
@@ -355,14 +362,14 @@ $currencySymbol = Currency::defaultSymbol();
 <script>
     $(function () {
         var patients = @json($patientsData),
-            csrfToken = '{{ csrf_token() }}',
-            currentAppointmentId = null;
+            csrfToken = '{{ csrf_token() }}';
 
         // Define routes object for API endpoints
         const baseUrl = "{{ url('/') }}";
         const routes = {
             doctorList: "{{ route('backend.appointments.doctor.index_list') }}",
             serviceList: "{{ route('backend.appointments.services.index_list') }}",
+            categoryList: "{{ route('backend.category.index_list') }}",
             clinicList: "{{ route('backend.appointments.clinics.index_list') }}",
             customerList: "{{ route('backend.appointments.customers.index_list') }}",
             taxList: "{{ route('backend.appointments.tax.index_list') }}",
@@ -371,7 +378,6 @@ $currencySymbol = Currency::defaultSymbol();
             servicePrice: "{{ route('backend.appointments.services.service_price') }}",
             consultationTariffs: "{{ route('backend.appointments.consultation_tariffs') }}",
             appointmentStore: "{{ route('backend.appointment.store') }}",
-            appointmentSavePayment: "{{ route('backend.appointment.save_payment') }}",
             appointmentOtherPatient: "{{ route('backend.appointment.other_patient') }}"
         };
 
@@ -522,71 +528,82 @@ $currencySymbol = Currency::defaultSymbol();
             } else {
                 $('#appointment-details').addClass('d-none');
             }
+            // A family member belongs to one patient, so never carry it over to another
+            selectedOtherPatient = null;
+            if ($('#booking-for-toggle').is(':checked')) {
+                otherPatientsListAndDisplay();
+            }
             checkAllRequiredFields();
         });
 
-        // Clinic → Doctor
+        // Fill a select from the server. A newer load or clear of the same select wins over a late reply.
+        const loadIds = {};
+        function clearSelect($el) {
+            loadIds[$el[0].id] = (loadIds[$el[0].id] || 0) + 1;
+            refreshSelect($el, []);
+        }
+        function loadSelect($el, $loader, url, params, toOption, onLoaded) {
+            const id = loadIds[$el[0].id] = (loadIds[$el[0].id] || 0) + 1;
+            const isLatest = () => loadIds[$el[0].id] === id;
+            $loader.removeClass('d-none');
+            $el.prop('disabled', true);
+            $.getJSON(url, params).done(function (rows) {
+                if (!isLatest()) return;
+                refreshSelect($el, rows.map(toOption));
+                if (onLoaded) onLoaded(rows);
+            }).fail(function () {
+                if (isLatest()) showErrorMessage('Could not load the list. Please choose again.');
+            }).always(function () {
+                $loader.addClass('d-none');
+                $el.prop('disabled', false);
+                checkAllRequiredFields();
+            });
+        }
+
+        function loadDoctors() {
+            loadSelect($('#doctor-select'), $('#doctor-loader'), routes.doctorList, {
+                clinic_id: $('#clinic-select').val(),
+                service_id: $('#service-select').val(),
+                booking_category_id: $('#category-select').val()
+            }, d => ({ id: d.doctor_id, text: d.doctor_name }), function (doctors) {
+                if (!doctors.length) {
+                    $('#doctor-select').parent().append('<div class="field-error text-danger small mt-1">No doctor at this clinic offers this. Choose another service or category.</div>');
+                }
+            });
+        }
+
+        // Clinic → Service → Category → Doctor. Clearing a select fires its change event, which clears the ones after it.
         $('#clinic-select').on('change', function () {
-            let clinicId = $(this).val();
-            refreshSelect($('#doctor-select'), []);
-            refreshSelect($('#service-select'), []);
-            $('#doctor-loader').removeClass('d-none');
-            $('#doctor-select').prop('disabled', true);
-
-            if (!clinicId) {
-                $('#doctor-loader').addClass('d-none');
-                $('#doctor-select').prop('disabled', false);
-                checkAllRequiredFields();
-                return;
-            }
-
-            $.getJSON(routes.doctorList, { clinic_id: clinicId }, function (d) {
-                refreshSelect($('#doctor-select'), d.map(function (dd) {
-                    return { id: dd.doctor_id || dd.id, text: dd.doctor_name || dd.name };
-                }));
-            }).fail(function () {
-                console.error('Failed to load doctors');
-            }).always(function() {
-                $('#doctor-loader').addClass('d-none');
-                $('#doctor-select').prop('disabled', false);
-                checkAllRequiredFields();
-            });
+            const clinicId = $(this).val();
+            clearSelect($('#service-select'));
+            if (!clinicId) return;
+            loadSelect($('#service-select'), $('#service-loader'), routes.serviceList, {
+                clinic_id: clinicId,
+                doctor_id: @json(auth()->user()->hasRole('doctor') ? auth()->id() : null)
+            }, s => ({ id: s.id, text: s.name }));
         });
 
-        // Doctor → Service
-        $('#doctor-select').on('change', function () {
-            let doctorId = $(this).val(),
-                clinicId = $('#clinic-select').val();
-            refreshSelect($('#service-select'), []);
-            $('#service-loader').removeClass('d-none');
-            $('#service-select').prop('disabled', true);
-
-            if (!doctorId || !clinicId) {
-                $('#service-loader').addClass('d-none');
-                $('#service-select').prop('disabled', false);
-                checkAllRequiredFields();
-                return;
-            }
-
-            $.getJSON(routes.serviceList, { doctor_id: doctorId, clinic_id: clinicId }, function (d) {
-                console.log(d);
-                refreshSelect($('#service-select'), d.map(function (s) {
-                    console.log(s.id);
-                    return { id: s.id, text: s.name };
-                }));
-            }).fail(function () {
-                console.error('Failed to load services');
-            }).always(function() {
-                $('#service-loader').addClass('d-none');
-                $('#service-select').prop('disabled', false);
-                checkAllRequiredFields();
-            });
-        });
-
-        // Service → Pricing
         $('#service-select').on('change', function () {
-            let serviceId = $(this).val(),
-                doctorId = $('#doctor-select').val(),
+            const serviceId = $(this).val();
+            $('#category-field').addClass('d-none');
+            clearSelect($('#category-select'));
+            if (!serviceId) return;
+            loadSelect($('#category-select'), $('#service-loader'), routes.categoryList, { parent_id: serviceId },
+                c => ({ id: c.id, text: c.name }), function (categories) {
+                    $('#category-field').toggleClass('d-none', !categories.length);
+                    if (!categories.length) loadDoctors();
+                });
+        });
+
+        $('#category-select').on('change', function () {
+            clearSelect($('#doctor-select'));
+            if ($(this).val()) loadDoctors();
+        });
+
+        // Doctor → Pricing
+        $('#doctor-select').on('change', function () {
+            let serviceId = $('#service-select').val(),
+                doctorId = $(this).val(),
                 clinicId = $('#clinic-select').val();
 
             if (!serviceId || !doctorId || !clinicId) {
@@ -743,7 +760,10 @@ $currencySymbol = Currency::defaultSymbol();
                 clinicId = $('#clinic-select').val(),
                 serviceId = $('#service-select').val();
 
+            const slotsId = loadIds.slots = (loadIds.slots || 0) + 1;
+
             if (!(date && doctorId && clinicId && serviceId)) {
+                $('#available-slots').html('<p class="text-muted text-center bg-gray-900 p-3 rounded">{{ __('appointment.lbl_slot_not_found') }}</p>');
                 checkAllRequiredFields();
                 return;
             }
@@ -756,6 +776,7 @@ $currencySymbol = Currency::defaultSymbol();
                 clinic_id: clinicId,
                 service_id: serviceId
             }, function (r) {
+                    if (slotsId !== loadIds.slots) return;
                     let slots = r.availableSlot || r.data || [];
                     $('#available-slots').html('');
 
@@ -777,6 +798,7 @@ $currencySymbol = Currency::defaultSymbol();
                     }
                     checkAllRequiredFields();
             }).fail(function () {
+                if (slotsId !== loadIds.slots) return;
                 $('#available-slots').html(`
                     <p class="text-muted text-center bg-gray-900 p-3 rounded">{{ __('appointment.lbl_slot_not_found') }}</p>
                 `);
@@ -820,6 +842,14 @@ $currencySymbol = Currency::defaultSymbol();
                 $('#service-select').parent().append('<div class="field-error text-danger small mt-1">{{ __('appointment.lbl_service_required') }}</div>');
                 hasErrors = true;
             }
+            if (!$('#category-field').hasClass('d-none') && !$('#category-select').val()) {
+                $('#category-select').parent().append('<div class="field-error text-danger small mt-1">Please select a category</div>');
+                hasErrors = true;
+            }
+            if ($('#booking-for-toggle').is(':checked') && !selectedOtherPatient) {
+                $('#other-patients-section').append('<div class="field-error text-danger small mt-1">Choose who this booking is for, or turn off Booking for</div>');
+                hasErrors = true;
+            }
             if (!appointmentDate) {
                 $('#appointment-date').parent().append('<div class="field-error text-danger small mt-1">{{ __('appointment.lbl_appointment_date_required') }}</div>');
                 hasErrors = true;
@@ -852,71 +882,45 @@ $currencySymbol = Currency::defaultSymbol();
             $('#save-appointment-btn .loading-text').removeClass('d-none');
             $('#save-appointment-btn').prop('disabled', true);
 
-            // Determine URL based on create or update
-            let url = currentAppointmentId
-                ? routes.appointmentUpdate.replace(':id', currentAppointmentId)
-                : routes.appointmentStore;
-
-            if (currentAppointmentId) {
-                fd.append('_method', 'PUT');
-            }
-
-                $.ajax({
-                url: url,
+            $.ajax({
+                url: routes.appointmentStore,
                 method: 'POST',
                 data: fd,
                 processData: false,
                 contentType: false,
                 headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') }
-            }).done(function (res) {
-                if (res.status) {
-                    $.ajax({
-                        url: routes.appointmentSavePayment,
-                        method: 'POST',
-                        data: res.data,
-                        headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') }
-                    }).done(function () {
-                        resetAppointmentForm();
-                        let $offcanvas = $('#clinic-appointment-form').closest('.offcanvas');
-                        let $modal = $('#clinic-appointment-form').closest('.modal');
-                        if ($offcanvas.length) {
-                            let offcanvasInstance = bootstrap.Offcanvas.getOrCreateInstance($offcanvas[0]);
-                            offcanvasInstance.hide();
-                        }
-                        if ($modal.length) {
-                            let modalInstance = bootstrap.Modal.getOrCreateInstance($modal[0]);
-                            modalInstance.hide();
-                        }
+            }).done(function () {
+                resetAppointmentForm();
+                let $offcanvas = $('#clinic-appointment-form').closest('.offcanvas');
+                let $modal = $('#clinic-appointment-form').closest('.modal');
+                if ($offcanvas.length) {
+                    let offcanvasInstance = bootstrap.Offcanvas.getOrCreateInstance($offcanvas[0]);
+                    offcanvasInstance.hide();
+                }
+                if ($modal.length) {
+                    let modalInstance = bootstrap.Modal.getOrCreateInstance($modal[0]);
+                    modalInstance.hide();
+                }
 
-                        // Reload datatable if exists
-                        if (window.renderedDataTable && typeof window.renderedDataTable.ajax === 'function') {
-                            window.renderedDataTable.ajax.reload(null, false);
-                        } else if (typeof window.LaravelDataTables !== 'undefined' && window.LaravelDataTables['datatable']) {
-                            window.LaravelDataTables['datatable'].ajax.reload(null, false);
-                        } else if (typeof window.$ !== 'undefined' && $('#datatable').length) {
-                            $('#datatable').DataTable().ajax.reload(null, false);
-                        }
-                    }).always(function () {
-                        $('#save-appointment-btn .save-btn-text').removeClass('d-none');
-                        $('#save-btn-spinner').addClass('d-none');
-                        $('#save-appointment-btn .loading-text').addClass('d-none');
-                        $('#save-appointment-btn').prop('disabled', false);
-                    });
-                } else {
-                    $('#save-appointment-btn .save-btn-text').removeClass('d-none');
-                    $('#save-btn-spinner').addClass('d-none');
-                    $('#save-appointment-btn .loading-text').addClass('d-none');
-                    clearAllErrorMessages();
-                    $('#save-appointment-btn').prop('disabled', false);
+                // Reload datatable if exists
+                if (window.renderedDataTable && typeof window.renderedDataTable.ajax === 'function') {
+                    window.renderedDataTable.ajax.reload(null, false);
+                } else if (typeof window.LaravelDataTables !== 'undefined' && window.LaravelDataTables['datatable']) {
+                    window.LaravelDataTables['datatable'].ajax.reload(null, false);
+                } else if (typeof window.$ !== 'undefined' && $('#datatable').length) {
+                    $('#datatable').DataTable().ajax.reload(null, false);
                 }
             }).fail(function (xhr) {
-                showErrorMessage('{{ __("appointment.lbl_server_error") }}');
-                    }).always(function () {
-                        $('#save-appointment-btn .save-btn-text').removeClass('d-none');
-                        $('#save-btn-spinner').addClass('d-none');
-                        $('#save-appointment-btn .loading-text').addClass('d-none');
-                        $('#save-appointment-btn').prop('disabled', false);
-                    });
+                showErrorMessage((xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.message) || '{{ __("appointment.lbl_server_error") }}');
+                if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors && xhr.responseJSON.errors.appointment_time) {
+                    $('#appointment-date').trigger('change'); // show the times that are still free
+                }
+            }).always(function () {
+                $('#save-appointment-btn .save-btn-text').removeClass('d-none');
+                $('#save-btn-spinner').addClass('d-none');
+                $('#save-appointment-btn .loading-text').addClass('d-none');
+                $('#save-appointment-btn').prop('disabled', false);
+            });
         });
 
         // Reset appointment form
@@ -925,8 +929,6 @@ $currencySymbol = Currency::defaultSymbol();
             $('#condition-rows, #medication-rows, #allergy-rows, #family-rows').empty();
             clinicalIndexes.condition = clinicalIndexes.medication = clinicalIndexes.allergy = clinicalIndexes.family = 0;
             $('#tariff-summary').text('');
-            $('#appointment_id').val('');
-            currentAppointmentId = null;
             $('#patient-select').val(null).trigger('change');
             $('#clinic-select').val(null).trigger('change');
             $('#doctor-select').val(null).trigger('change');
@@ -956,29 +958,6 @@ $currencySymbol = Currency::defaultSymbol();
             $('#save-appointment-btn').removeClass('all-fields-filled');
         }
 
-        // Load appointment for editing
-        window.loadClinicAppointment = function(appointmentId) {
-            currentAppointmentId = appointmentId;
-
-            $.getJSON(routes.appointmentEdit.replace(':id', appointmentId), function(res) {
-                if (res.status && res.data) {
-                    let data = res.data;
-                    $('#appointment_id').val(data.id);
-                    $('#patient-select').val(data.patient_id).trigger('change');
-                    $('#clinic-select').val(data.clinic_id).trigger('change');
-
-                    setTimeout(function() {
-                        $('#doctor-select').val(data.doctor_id).trigger('change');
-                        setTimeout(function() {
-                            $('#service-select').val(data.service_id).trigger('change');
-                            $('#appointment-date').val(data.appointment_date);
-                        }, 500);
-                    }, 500);
-                }
-            });
-        };
-
-        // Helper functions
         function clearAllErrorMessages() {
             $('.field-error').remove();
         }
@@ -991,7 +970,8 @@ $currencySymbol = Currency::defaultSymbol();
             var appointmentDate = $('#appointment-date').val();
             var selectedSlot = $('input[name="appointment_time"]:checked').val();
 
-            var allFieldsFilled = patientId && clinicId && doctorId && serviceId && appointmentDate && selectedSlot;
+            var categoryChosen = $('#category-field').hasClass('d-none') || $('#category-select').val();
+            var allFieldsFilled = categoryChosen && patientId && clinicId && doctorId && serviceId && appointmentDate && selectedSlot;
 
             if (allFieldsFilled) {
                 $('#save-appointment-btn').addClass('all-fields-filled');
@@ -1054,7 +1034,7 @@ $currencySymbol = Currency::defaultSymbol();
             } else {
                 $('#other-patients-section').addClass('d-none');
                 otherPatients = [];
-
+                selectedOtherPatient = null;
             }
         });
 
@@ -1366,6 +1346,14 @@ $currencySymbol = Currency::defaultSymbol();
             checkAllRequiredFields();
             loadClinicList();
             loadPatientList();
+
+            // The Appointment button on other pages links here with ?new=1
+            const pageUrl = new URL(window.location);
+            if (pageUrl.searchParams.has('new')) {
+                pageUrl.searchParams.delete('new');
+                history.replaceState(null, '', pageUrl);
+                bootstrap.Offcanvas.getOrCreateInstance('#form-offcanvas').show();
+            }
         });
     });
 </script>

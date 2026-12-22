@@ -925,25 +925,6 @@ class AppointmentController extends Controller
     }
 
 
-    /**
-     * Same overlap rule as slot_time_list(): an existing booking blocks new starts
-     * from (its start - its duration) up to, not including, (its start + its duration).
-     */
-    protected function slotIsTaken($doctorUserId, $date, Carbon $newStart): bool
-    {
-        return Appointment::where('appointment_date', $date)
-            ->where('doctor_id', $doctorUserId)
-            ->where('status', '!=', 'cancelled')
-            ->get(['start_date_time', 'duration'])
-            ->contains(function ($existing) use ($newStart) {
-                $start = Carbon::parse($existing->start_date_time);
-                $minutes = (int) $existing->duration;
-
-                return $newStart->gte($start->copy()->subMinutes($minutes))
-                    && $newStart->lt($start->copy()->addMinutes($minutes));
-            });
-    }
-
     public function slot_time_list(Request $request)
     {
 
@@ -1057,7 +1038,8 @@ class AppointmentController extends Controller
 
                 foreach ($appointmentData as $appointment) {
 
-                    $startTime = Carbon::parse($appointment->start_date_time);
+                    // appointment_time is always clinic time; start_date_time is UTC for quick bookings
+                    $startTime = Carbon::parse($appointment->appointment_time ?? $appointment->start_date_time);
                     $startTime = strtotime($startTime);
                     $duration = $appointment->duration;
 
@@ -1440,6 +1422,13 @@ class AppointmentController extends Controller
         if ($request->has('otherpatient_id') && $request->otherpatient_id != 'null') {
 
             $data['otherpatient_id'] = (int) $request['otherpatient_id'];
+
+            if (!OtherPatient::whereKey($data['otherpatient_id'])->where('user_id', auth()->id())->exists()) {
+                return response()->json([
+                    'message' => 'Please choose the family member again.',
+                    'errors' => ['otherpatient_id' => ['Please choose the family member again.']],
+                ], 422);
+            }
         } else {
             $data['otherpatient_id'] = null;
         }
@@ -1507,7 +1496,6 @@ class AppointmentController extends Controller
         $data['start_date_time'] = Carbon::parse($startDatetime)->format('Y-m-d H:i:s');
 
         // The slot may have been taken since the page listed it. Same overlap rule as slot_time_list().
-        // shortcut: two saves in the same instant can still both pass; add a DB lock if that is ever seen.
         if ($this->slotIsTaken($data['doctor_id'], $data['appointment_date'], Carbon::parse($data['start_date_time']))) {
             return response()->json([
                 'message' => 'Sorry, that time was just booked. Please choose another time.',
