@@ -627,10 +627,11 @@ if ($isVideoAppointment) {
         $data = Appointment::findOrFail($id);
 
         $request->validate([
-            'otherpatient_id' => ['nullable', Rule::exists('other_patients', 'id')->where('user_id', $request->input('user_id', $data->user_id))],
+            'otherpatient_id' => ['nullable', Rule::exists('other_patients', 'id')->where('user_id', $data->user_id)],
         ]);
 
-        $data->update($request->all());
+        // An update never moves a booking to another patient
+        $data->update($request->except('user_id'));
         if ($request->file_url == null) {
             $data->clearMediaCollection('file_url');
         }
