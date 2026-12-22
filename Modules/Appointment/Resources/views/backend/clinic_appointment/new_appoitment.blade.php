@@ -1154,6 +1154,9 @@ $currencySymbol = Currency::defaultSymbol();
             });
         });
 
+        // Patients type these names themselves
+        const escapeHtml = text => $('<i>').text(text).html();
+
         function otherPatientsListAndDisplay() {
             const userId = $('#patient-select').val();
             otherPatients = []; // Clear array before populating
@@ -1187,7 +1190,7 @@ $currencySymbol = Currency::defaultSymbol();
                         html += '<img src="' + (patient.avatar || patient.profile_image ||
                                 "{{ asset('img/avatar/avatar.webp') }}") +
                             '" class="img-fluid rounded-circle avatar-35 object-fit-cover" alt="{{ __('appointment.avatar') }}" >';
-                        html += '<h6 class="appointments-title mb-0 ' + iconClass + '">' + (patient.name ||
+                        html += '<h6 class="appointments-title mb-0 ' + iconClass + '">' + escapeHtml(patient.name ||
                             patient.first_name || '') + '</h6>';
                         html += '</div>';
                     });
@@ -1243,7 +1246,7 @@ $currencySymbol = Currency::defaultSymbol();
                 html += '<img src="' + (patient.avatar || patient.profile_image ||
                                 "{{ asset('img/avatar/avatar.webp') }}") +
                             '" class="img-fluid rounded-circle avatar-35 object-fit-cover" alt="{{ __('appointment.avatar') }}" >';
-                html += '<h6 class="appointments-title mb-0 ' + iconClass + '">' + (patient.full_name ||
+                html += '<h6 class="appointments-title mb-0 ' + iconClass + '">' + escapeHtml(patient.full_name ||
                             patient.first_name || '') + '</h6>';
                 html += '</div>';
             });

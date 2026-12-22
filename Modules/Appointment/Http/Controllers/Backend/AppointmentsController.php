@@ -626,6 +626,10 @@ if ($isVideoAppointment) {
     {
         $data = Appointment::findOrFail($id);
 
+        $request->validate([
+            'otherpatient_id' => ['nullable', Rule::exists('other_patients', 'id')->where('user_id', $request->input('user_id', $data->user_id))],
+        ]);
+
         $data->update($request->all());
         if ($request->file_url == null) {
             $data->clearMediaCollection('file_url');
