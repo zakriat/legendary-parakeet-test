@@ -1942,15 +1942,10 @@ if (
                 initDatatable({
                     url: '{{ route("backend.$module_name.index_data", ['user_id' => $user_id, 'doctor_id' => $doctor_id, 'clinic_id' => $clinic_id]) }}',
                     finalColumns,
-                    orderColumn: @if (auth()->user()->hasRole('doctor'))
-                        [
-                            [5, "desc"]
-                        ]
-                    @else
-                        [
-                            [7, "desc"]
-                        ]
-                    @endif ,
+                    // Found by name: the column's position differs per role
+                    orderColumn: [
+                        [finalColumns.findIndex(column => column.name === 'updated_at'), 'desc']
+                    ],
                     advanceFilter: () => {
                         return {
                             doctor_id: $('#doctor_id').val(),

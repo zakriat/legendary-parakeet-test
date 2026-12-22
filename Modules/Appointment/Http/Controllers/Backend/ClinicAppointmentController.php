@@ -344,10 +344,8 @@ class ClinicAppointmentController extends Controller
                       ->orWhere('last_name', 'LIKE', "%$keyword%");
                 });
             })
-            ->orderColumn('user_id', function ($query, $order) {
-                $query->leftJoin('users as patient_users', 'appointments.user_id', '=', 'patient_users.id')
-                    ->orderByRaw("CONCAT(patient_users.first_name, ' ', patient_users.last_name) $order");
-            }, 1)
+            // Sort with subqueries, not joins: joined tables also have status/type, which makes the filters above ambiguous
+            ->orderColumn('user_id', "(select CONCAT(users.first_name, ' ', users.last_name) from users where users.id = appointments.user_id) \$1")
             ->editColumn('start_date_time', function ($data) {
                 $timezone = Setting::where('name', 'default_time_zone')->value('val') ?? 'UTC';
 
@@ -382,10 +380,7 @@ class ClinicAppointmentController extends Controller
                     $q->where('name', 'LIKE', '%' . $keyword . '%');
                 });
             })
-            ->orderColumn('services', function ($query, $order) {
-                $query->join('clinics_services', 'appointments.service_id', '=', 'clinics_services.id')
-                    ->orderBy('clinics_services.name', $order);
-            }, 1)
+            ->orderColumn('services', '(select clinics_services.name from clinics_services where clinics_services.id = appointments.service_id) $1')
 
             ->editColumn('service_amount', function ($data) {
                 if ($data->patientEncounter != null) {
@@ -399,6 +394,8 @@ class ClinicAppointmentController extends Controller
                 }
                 return '<span>' . \Currency::format($total_amount) . '</span>';
             })
+            // Same amount as displayed above: the bill's final total when there is one, else the appointment total
+            ->orderColumn('service_amount', 'COALESCE(NULLIF((select MAX(billing_record.final_total_amount) from patient_encounters join billing_record on billing_record.encounter_id = patient_encounters.id where patient_encounters.appointment_id = appointments.id and patient_encounters.deleted_at is null and billing_record.deleted_at is null), 0), appointments.total_amount) $1')
             
             ->editColumn('doctor_id', function ($data) {
                 // $doctor_id = $data->doctor_id;
@@ -420,10 +417,7 @@ class ClinicAppointmentController extends Controller
                       ->orWhere('last_name', 'LIKE', "%$keyword%");
                 });
             })
-            ->orderColumn('doctor_id', function ($query, $order) {
-                $query->leftJoin('users as doctor_users', 'appointments.doctor_id', '=', 'doctor_users.id')
-                    ->orderByRaw("CONCAT(doctor_users.first_name, ' ', doctor_users.last_name) $order");
-            }, 1)
+            ->orderColumn('doctor_id', "(select CONCAT(users.first_name, ' ', users.last_name) from users where users.id = appointments.doctor_id) \$1")
             ->editColumn('payment_status', function ($data) use ($payment_status) {
 
                 if ($data->status == 'cancelled' && $data->advance_paid_amount != 0) {
@@ -475,7 +469,6 @@ class ClinicAppointmentController extends Controller
 
 
             ->rawColumns(['triage_status','check', 'action', 'status', 'services', 'service_amount', 'start_date_time', 'id', 'payment_status', 'type'])
-            ->orderColumns(['id'], '-:column $1')
             ->make(true);
         // Custom Fields For export
         $customFieldColumns = CustomField::customFieldData($datatable, Appointment::CUSTOM_FIELD_MODEL, null);
