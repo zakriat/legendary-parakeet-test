@@ -137,7 +137,7 @@ class NurseController extends Controller
     public function index_data(Datatables $datatable, Request $request)
     {
         $module_name = $this->module_name;
-        $query = User::role('nurse')->with('nurse');
+        $query = User::role('nurse')->with('nurse.clinic');
         $userId = auth()->id();
 
         $filter = $request->filter;
@@ -296,6 +296,8 @@ class NurseController extends Controller
                 'nurse_id' => $user->id,
                 'clinic_id' => $request->clinic_id,
                 'vendor_id' => $vendorId,
+                'specialization' => $request->specialization,
+                'license_number' => $request->license_number,
             ]);
 
             if ($request->custom_fields_data) {
@@ -361,6 +363,8 @@ class NurseController extends Controller
 
         $data['clinic_id'] = $data->nurse->clinic_id ?? null;
         $data['vendor_id'] = $data->nurse->vendor_id ?? null;
+        $data['specialization'] = $data->nurse->specialization ?? null;
+        $data['license_number'] = $data->nurse->license_number ?? null;
 
         return response()->json(['data' => $data, 'status' => true]);
     }
@@ -396,6 +400,8 @@ class NurseController extends Controller
                 'nurse_id' => $data->id,
                 'clinic_id' => $request->clinic_id,
                 'vendor_id' => $request->vendor_id,
+                'specialization' => $request->specialization,
+                'license_number' => $request->license_number,
             ]);
             $nurse->save();
 

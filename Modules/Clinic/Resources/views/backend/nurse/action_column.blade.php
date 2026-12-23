@@ -34,7 +34,7 @@
                 data-token="{{ csrf_token() }}"
                 data-bs-toggle="tooltip"
                 title="{{ __('messages.delete') }}"
-                data-confirm="{{ __('messages.action_warning_message') }}">
+                data-confirm="{{ __('messages.are_you_sure?', ['form' => $data->full_name ?? default_user_name(), 'module' => __('nurse.singular_title')]) }}">
                 <i class="ph ph-trash align-middle"></i>
             </a>
         @endif

@@ -684,4 +684,5 @@ return [
     'first_name_is' => 'First Name',
     'last_name_is' => 'Last Name',
     'is_required' => 'is required',
+    'action_warning_message' => 'Are you sure you want to perform this action?',
 ];

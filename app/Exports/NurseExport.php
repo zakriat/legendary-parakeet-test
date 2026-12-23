@@ -69,7 +69,7 @@ class NurseExport implements FromCollection, WithHeadings, WithEvents, WithCusto
                         break;
 
                     case 'Clinic Center':
-                        $clinics = optional(optional($row->nurse)->clinics)->name;
+                        $clinics = optional(optional($row->nurse)->clinic)->name;
                         $selectedData[$column] = $clinics;
                         break;
 
