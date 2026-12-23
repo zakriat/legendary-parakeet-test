@@ -108,6 +108,13 @@
           orderable: false,
           searchable: false,
       },
+      {
+          data: 'specialization',
+          name: 'specialization',
+          title: "{{__('nurse.lbl_specialization')}}",
+          orderable: false,
+          searchable: false,
+      },
       @if(auth()->user()->can('edit_clinic_nurse_list'))
       {
         data: 'status',

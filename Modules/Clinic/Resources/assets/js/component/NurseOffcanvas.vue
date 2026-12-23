@@ -114,6 +114,18 @@
               <span class="text-danger">{{ errors.clinic_id }}</span>
             </div>
           </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="" class="form-label">{{ $t('nurse.lbl_specialization') }}</label>
+              <InputField class="" :label="$t('nurse.lbl_specialization')" :placeholder="$t('nurse.placeholder_specialization')" v-model="specialization" :error-message="errors['specialization']" :error-messages="errorMessages['specialization']"></InputField>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="form-group">
+              <label for="" class="form-label">{{ $t('nurse.lbl_license_number') }}</label>
+              <InputField class="" :label="$t('nurse.lbl_license_number')" :placeholder="$t('nurse.placeholder_license_number')" v-model="license_number" :error-message="errors['license_number']" :error-messages="errorMessages['license_number']"></InputField>
+            </div>
+          </div>
 
           <div class="col-md-12">
             <div class="form-group">
@@ -331,6 +343,8 @@ const defaultData = () => {
     country: 229, // UK - auto-set
     pincode: '',
     state: '',
+    specialization: '',
+    license_number: '',
     custom_fields_data: {},
     clinic_id: '',
     vendor_id: '',
@@ -361,6 +375,8 @@ const setFormData = (data) => {
       state: data.state,
       country: data.country,
       pincode: data.pincode,
+      specialization: data.specialization || '',
+      license_number: data.license_number || '',
       profile_image: data.profile_image,
       custom_fields_data: data.custom_field_data,
       vendor_id: data.vendor_id,
@@ -462,6 +478,8 @@ const { value: city } = useField('city')
 const { value: state } = useField('state')
 const { value: country } = useField('country')
 const { value: pincode } = useField('pincode')
+const { value: specialization } = useField('specialization')
+const { value: license_number } = useField('license_number')
 const { value: vendor_id } = useField('vendor_id')
 const { value: clinic_id } = useField('clinic_id')
 const { value: status } = useField('status')
