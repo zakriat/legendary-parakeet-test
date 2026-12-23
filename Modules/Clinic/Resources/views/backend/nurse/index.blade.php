@@ -108,13 +108,6 @@
           orderable: false,
           searchable: false,
       },
-      {
-          data: 'specialization',
-          name: 'specialization',
-          title: "{{__('nurse.lbl_specialization')}}",
-          orderable: false,
-          searchable: false,
-      },
       @if(auth()->user()->can('edit_clinic_nurse_list'))
       {
         data: 'status',
@@ -160,7 +153,7 @@
       initDatatable({
         url: '{{ route("backend.$module_name.index_data") }}',
         finalColumns,
-        orderColumn: [[ 4, "desc" ]],
+        orderColumn: [[ columns.findIndex(c => c.name === 'updated_at'), "desc" ]],
       })
     })
 

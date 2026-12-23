@@ -750,7 +750,7 @@ window.tooltipInit = () => {
 
       verifyConfirm: async function (link) {
         return await Swal.fire({
-          title: link.data('confirm'),
+          titleText: link.data('confirm'),
           icon: 'question',
           // iconColor:'primary',
           showCancelButton: true,
@@ -770,7 +770,7 @@ window.tooltipInit = () => {
       },
       verifyConfirmdata: async function (link) {
         return await Swal.fire({
-          title: link.data('confirm'),
+          titleText: link.data('confirm'),
           icon: 'question',
           // iconColor:'primary',
           showCancelButton: true,

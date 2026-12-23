@@ -87,10 +87,6 @@ class NurseController extends Controller
                 'text' => __('appointment.lbl_email'),
             ],
             [
-                'value' => 'specialization',
-                'text' => __('nurse.lbl_specialization'),
-            ],
-            [
                 'value' => 'Clinic Center',
                 'text' => __('clinic.singular_title'),
             ],
@@ -173,9 +169,6 @@ class NurseController extends Controller
             }, 1)
             ->editColumn('clinic_id', function ($data) {
                 return view('clinic::backend.nurse.clinic_id', compact('data'));
-            })
-            ->editColumn('specialization', function ($data) {
-                return optional($data->nurse)->specialization ?? '--';
             })
             ->editColumn('status', function ($row) {
                 $checked = '';
@@ -296,8 +289,6 @@ class NurseController extends Controller
                 'nurse_id' => $user->id,
                 'clinic_id' => $request->clinic_id,
                 'vendor_id' => $vendorId,
-                'specialization' => $request->specialization,
-                'license_number' => $request->license_number,
             ]);
 
             if ($request->custom_fields_data) {
@@ -363,8 +354,6 @@ class NurseController extends Controller
 
         $data['clinic_id'] = $data->nurse->clinic_id ?? null;
         $data['vendor_id'] = $data->nurse->vendor_id ?? null;
-        $data['specialization'] = $data->nurse->specialization ?? null;
-        $data['license_number'] = $data->nurse->license_number ?? null;
 
         return response()->json(['data' => $data, 'status' => true]);
     }
@@ -400,8 +389,6 @@ class NurseController extends Controller
                 'nurse_id' => $data->id,
                 'clinic_id' => $request->clinic_id,
                 'vendor_id' => $request->vendor_id,
-                'specialization' => $request->specialization,
-                'license_number' => $request->license_number,
             ]);
             $nurse->save();
 
