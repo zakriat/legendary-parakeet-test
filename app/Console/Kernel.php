@@ -21,8 +21,6 @@ class Kernel extends ConsoleKernel
     {
         $schedule->command('queue:work --tries=3 --stop-when-empty')->withoutOverlapping();
 
-        $schedule->command('migrate:fresh --seed')->hourlyAt(2);
-
         $schedule->command('db:backup')->dailyAt('05:00');
         
         // Cleanup expired draft appointments daily at midnight
