@@ -211,6 +211,9 @@
     <!-- DataTables Core and Extensions -->
     <link rel="stylesheet" href="{{ asset('vendor/datatable/datatables.min.css') }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <style>
+        .clinic-tab-content .nav-link.active span { color: #fff !important; }
+    </style>
 @endpush
 
 @push('after-scripts')

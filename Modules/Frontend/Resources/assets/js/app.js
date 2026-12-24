@@ -169,7 +169,7 @@ $('.change-mode').on('click', function () {
 })
 
 const frontInitDatatable = ({ url, finalColumns, advanceFilter, drawCallback = undefined, orderColumn, cardColumnClass = 'row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-4', onLoadComplete = undefined, onLoadStart = undefined }) => {
-  const data_table_limit = $('meta[name="data_table_limit"]').attr('content')
+  const data_table_limit = Number($('meta[name="data_table_limit"]').attr('content')) || 10
 
   // console.log("test",advanceFilter);
   window.renderedDataTable = $('#datatable').DataTable({

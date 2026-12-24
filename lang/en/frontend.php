@@ -71,7 +71,7 @@ return[
     'rating'=>'Rating',
     'logout'=>'Logout',
     'all'=>'All',
-    'upcomming'=>'Upcomming',
+    'upcomming'=>'Upcoming',
     'completed'=>'Completed',
     'appointment_type'=>'Appointment type:',
     'clinic_name'=>'Clinic name:',

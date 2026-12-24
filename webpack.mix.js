@@ -16,8 +16,12 @@ if (process.env.MIX_PUBLIC_PATH !== null && process.env.MIX_PUBLIC_PATH !== unde
 mix.copy('node_modules/@fortawesome/fontawesome-free/webfonts/*', 'public/webfonts')
 mix.copy('node_modules/jquery/dist/jquery.min.js', 'public/vendor/jquery/jquery.min.js')
 
-mix.copy(
-  'node_modules/datatables.net/js/jquery.dataTables.min.js',
+// The Bootstrap 5 file draws the page buttons to match datatables.min.css
+mix.scripts(
+  [
+    'node_modules/datatables.net/js/jquery.dataTables.min.js',
+    'node_modules/datatables.net-bs5/js/dataTables.bootstrap5.min.js'
+  ],
   'public/vendor/datatable/datatables.min.js'
 )
 

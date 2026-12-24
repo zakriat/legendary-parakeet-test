@@ -353,7 +353,8 @@ class AppointmentController extends Controller
         if (isset($filter['activeTab'])) {
             $activeTab = $filter['activeTab'];
             if ($activeTab == "upcoming-appointments") {
-                $appointment_list = $appointment_list->whereNotIn('status', ['checkout', 'cancelled']);
+                $appointment_list = $appointment_list->whereNotIn('status', ['checkout', 'cancelled', 'dna'])
+                    ->where('appointment_date', '>=', today());
             } else if ($activeTab == "completed-appointments") {
                 $appointment_list->where('status', 'checkout');
             }
@@ -442,7 +443,14 @@ class AppointmentController extends Controller
             }
         }
 
-        $appointments = $appointment_list->orderBy('updated_at', 'desc');
+        // Open appointments from today onwards first (soonest first), then the rest (newest first)
+        $upcoming = "appointment_date >= ? AND status NOT IN ('checkout', 'cancelled', 'dna')";
+        $appointments = $appointment_list
+            ->orderByRaw("CASE WHEN $upcoming THEN 0 ELSE 1 END", [today()])
+            ->orderByRaw("CASE WHEN $upcoming THEN appointment_date END", [today()])
+            ->orderByRaw("CASE WHEN $upcoming THEN appointment_time END", [today()])
+            ->orderByDesc('appointment_date')
+            ->orderByDesc('appointment_time');
 
         return DataTables::of($appointments)
             ->addColumn('card', function ($appointment) {
