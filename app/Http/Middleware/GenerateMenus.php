@@ -300,14 +300,15 @@ class GenerateMenus
                     'order' => 0,
                 ]);
             }
-            $this->mainRoute($menu, [
-                'icon' => 'crm-icon crm-reviews',
-                'title' => __('sidebar.reviews'),
-                'route' => ['backend.doctors.review'],
-                'active' => ['app/doctors-review'],
-                'permission' => ['view_reviews'],
-                'order' => 0,
-            ]);
+            // Hidden for now: uncomment to show again
+            // $this->mainRoute($menu, [
+            //     'icon' => 'crm-icon crm-reviews',
+            //     'title' => __('sidebar.reviews'),
+            //     'route' => ['backend.doctors.review'],
+            //     'active' => ['app/doctors-review'],
+            //     'permission' => ['view_reviews'],
+            //     'order' => 0,
+            // ]);
 
 
             //shop
@@ -553,36 +554,39 @@ class GenerateMenus
             }
 
 
-            if (multiVendor() == "1") {
-                $this->mainRoute($menu, [
-                    'icon' => 'crm-icon crm-request-service',
-                    'title' =>  __('sidebar.request_service'),
-                    'route' => 'backend.requestservices.index',
-                    'active' => ['app/requestservices'],
-                    'permission' => ['view_request_service'],
-                    'order' => 0,
-                ]);
-            }
+            // Hidden for now: uncomment to show again
+            // if (multiVendor() == "1") {
+            //     $this->mainRoute($menu, [
+            //         'icon' => 'crm-icon crm-request-service',
+            //         'title' =>  __('sidebar.request_service'),
+            //         'route' => 'backend.requestservices.index',
+            //         'active' => ['app/requestservices'],
+            //         'permission' => ['view_request_service'],
+            //         'order' => 0,
+            //     ]);
+            // }
 
 
-            $this->mainRoute($menu, [
-                'icon' => 'crm-icon crm-doctor-payout',
-                'title' => __('sidebar.doctor_payout'),
-                'route' => 'backend.reports.doctor-payout-report',
-                'active' => ['app/doctor-payout-report'],
-                'permission' => ['view_doctor_payouts'],
-                'order' => 0,
-            ]);
-            if (multiVendor() == "1" && auth()->user()->hasRole(['admin', 'demo_admin'])) {
-                $this->mainRoute($menu, [
-                    'icon' => 'crm-icon crm-clinic-admin-payout',
-                    'title' => __('sidebar.vendor_payout'),
-                    'route' => 'backend.reports.vendor-payout-report',
-                    'active' => ['app/vendor-payout-report'],
-                    'permission' => ['view_vendor_payouts'],
-                    'order' => 0,
-                ]);
-            }
+            // Hidden for now: uncomment to show again
+            // $this->mainRoute($menu, [
+            //     'icon' => 'crm-icon crm-doctor-payout',
+            //     'title' => __('sidebar.doctor_payout'),
+            //     'route' => 'backend.reports.doctor-payout-report',
+            //     'active' => ['app/doctor-payout-report'],
+            //     'permission' => ['view_doctor_payouts'],
+            //     'order' => 0,
+            // ]);
+            // Hidden for now: uncomment to show again
+            // if (multiVendor() == "1" && auth()->user()->hasRole(['admin', 'demo_admin'])) {
+            //     $this->mainRoute($menu, [
+            //         'icon' => 'crm-icon crm-clinic-admin-payout',
+            //         'title' => __('sidebar.vendor_payout'),
+            //         'route' => 'backend.reports.vendor-payout-report',
+            //         'active' => ['app/vendor-payout-report'],
+            //         'permission' => ['view_vendor_payouts'],
+            //         'order' => 0,
+            //     ]);
+            // }
 
             // System Static
             $permissionsToCheck = [
@@ -625,23 +629,25 @@ class GenerateMenus
             }
 
             // --- INCIDENCE REPORT ---
-            $this->mainRoute($menu, [
-                'icon' => 'crm-icon crm-incidence-report',
-                'title' => __('messages.incidence'),
-                'route' => 'backend.incidence.index',
-                'active' => 'app/incidence',
-                'permission' => ['view_incidence_report'],
-                'order' => 0,
-            ]);
+            // Hidden for now: uncomment to show again
+            // $this->mainRoute($menu, [
+            //     'icon' => 'crm-icon crm-incidence-report',
+            //     'title' => __('messages.incidence'),
+            //     'route' => 'backend.incidence.index',
+            //     'active' => 'app/incidence',
+            //     'permission' => ['view_incidence_report'],
+            //     'order' => 0,
+            // ]);
 
             // --- BLOG ---
-            $this->mainRoute($menu, [
-                'icon' => 'crm-icon crm-blog',
-                'title' => __('sidebar.blog'),
-                'route' => 'backend.blog.index',
-                'active' => ['app/blog'],
-                'order' => 0,
-            ]);
+            // Hidden for now: uncomment to show again
+            // $this->mainRoute($menu, [
+            //     'icon' => 'crm-icon crm-blog',
+            //     'title' => __('sidebar.blog'),
+            //     'route' => 'backend.blog.index',
+            //     'active' => ['app/blog'],
+            //     'order' => 0,
+            // ]);
 
             $location = $this->parentMenu($menu, [
                 'icon' => 'crm-icon crm-locations',
@@ -679,53 +685,57 @@ class GenerateMenus
                 'icon' => 'ph ph-globe-hemisphere-east',
             ]);
 
-            $this->mainRoute($menu, [
-                'icon' => 'crm-icon crm-pages',
-                'title' => __('page.title'),
-                'route' => ['backend.pages.index'],
-                'active' => ['app/pages'],
-                'permission' => ['view_pages'],
-                'order' => 0,
-            ]);
+            // Hidden for now: uncomment to show again
+            // $this->mainRoute($menu, [
+            //     'icon' => 'crm-icon crm-pages',
+            //     'title' => __('page.title'),
+            //     'route' => ['backend.pages.index'],
+            //     'active' => ['app/pages'],
+            //     'permission' => ['view_pages'],
+            //     'order' => 0,
+            // ]);
 
             // --- APP BANNER ---
-            $this->mainRoute($menu, [
-                'icon' => 'crm-icon crm-app-banner',
-                'title' => __('sidebar.app_banner'),
-                'route' => 'backend.app-banners.index',
-                'active' => 'app/app-banners',
-                'permission' => ['view_app_banner'],
-                'order' => 0,
-            ]);
+            // Hidden for now: uncomment to show again
+            // $this->mainRoute($menu, [
+            //     'icon' => 'crm-icon crm-app-banner',
+            //     'title' => __('sidebar.app_banner'),
+            //     'route' => 'backend.app-banners.index',
+            //     'active' => 'app/app-banners',
+            //     'permission' => ['view_app_banner'],
+            //     'order' => 0,
+            // ]);
 
             // --- FAQ ---
-            $this->mainRoute($menu, [
-                'icon' => 'crm-icon crm-faq',
-                'title' => __('messages.faq_title'),
-                'route' => 'backend.faqs.index',
-                'active' => ['app/faqs'],
-                'order' => 0,
-            ]);
+            // Hidden for now: uncomment to show again
+            // $this->mainRoute($menu, [
+            //     'icon' => 'crm-icon crm-faq',
+            //     'title' => __('messages.faq_title'),
+            //     'route' => 'backend.faqs.index',
+            //     'active' => ['app/faqs'],
+            //     'order' => 0,
+            // ]);
 
             // --- CUSTOM FORMS ---
-            if (auth()->user()->hasRole('admin') || auth()->user()->hasRole('demo_admin')) {
-                $custom_form = $this->parentMenu($menu, [
-                    'icon' => 'crm-icon crm-custom-forms',
-                    'title' => __('messages.customforms'),
-                    'nickname' => 'custom_form',
-                    'permission' => ['view_notification'],
-                    'order' => 0,
-                ]);
-                $this->childMain($custom_form, [
-                    'icon' => 'crm-icon crm-custom-forms',
-                    'title' => __('messages.customforms_list'),
-                    'route' => 'backend.custom-form.index',
-                    'shortTitle' => 'Li',
-                    'active' => 'app/settings#/customform',
-                    'permission' => ['view_notification'],
-                    'order' => 0,
-                ]);
-            }
+            // Hidden for now: uncomment to show again
+            // if (auth()->user()->hasRole('admin') || auth()->user()->hasRole('demo_admin')) {
+            //     $custom_form = $this->parentMenu($menu, [
+            //         'icon' => 'crm-icon crm-custom-forms',
+            //         'title' => __('messages.customforms'),
+            //         'nickname' => 'custom_form',
+            //         'permission' => ['view_notification'],
+            //         'order' => 0,
+            //     ]);
+            //     $this->childMain($custom_form, [
+            //         'icon' => 'crm-icon crm-custom-forms',
+            //         'title' => __('messages.customforms_list'),
+            //         'route' => 'backend.custom-form.index',
+            //         'shortTitle' => 'Li',
+            //         'active' => 'app/settings#/customform',
+            //         'permission' => ['view_notification'],
+            //         'order' => 0,
+            //     ]);
+            // }
 
             // --- NOTIFICATION ---
             $notification = $this->parentMenu($menu, [
@@ -768,16 +778,17 @@ class GenerateMenus
             ]);
 
             // --- FRONTEND SETTING ---
-            if (!auth()->user()->hasRole('doctor') && !auth()->user()->hasRole('vendor') && !auth()->user()->hasRole('receptionist')) {
-                $this->mainRoute($menu, [
-                    'icon' => 'crm-icon crm-frontend-settings',
-                    'title' =>  __('sidebar.frontend_setting'),
-                    'route' => 'frontend_setting.index',
-                    'active' => ['app/frontend_setting'],
-                    'permission' => 'view_customer',
-                    'order' => 0,
-                ]);
-            }
+            // Hidden for now: uncomment to show again
+            // if (!auth()->user()->hasRole('doctor') && !auth()->user()->hasRole('vendor') && !auth()->user()->hasRole('receptionist')) {
+            //     $this->mainRoute($menu, [
+            //         'icon' => 'crm-icon crm-frontend-settings',
+            //         'title' =>  __('sidebar.frontend_setting'),
+            //         'route' => 'frontend_setting.index',
+            //         'active' => ['app/frontend_setting'],
+            //         'permission' => 'view_customer',
+            //         'order' => 0,
+            //     ]);
+            // }
 
             // --- LOG/BACKUPS ---
             $location11 = $this->parentMenu($menu, [
