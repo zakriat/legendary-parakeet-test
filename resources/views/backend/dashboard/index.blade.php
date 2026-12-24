@@ -346,7 +346,7 @@
                 <div class="table-responsive rounded bg-body">
                     <table class="table border m-0">
                         <thead>
-                            <tr class="bg-body">
+                            <tr>
                                 <th scope="col" class="heading-color">{{ __('sidebar.patient') }}</th>
                                 <th scope="col" class="heading-color">{{ __('messages.date_time') }}</th>
                                 <th scope="col" class="heading-color">{{ __('clinic.singular_title') }}</th>
