@@ -330,3 +330,8 @@ html[data-bs-theme="light"] #sidebar-menu .active > .nav-link[aria-expanded="fal
   background: var(--bs-primary-bg-subtle) !important;
   font-weight: 600;
 }
+
+/* Staff top menu: black text in light mode; the current page and hover keep the primary colour. */
+html[data-bs-theme="light"] #offcanvasBottom .iq-nav-menu > li:not(.active) > a:not(.active):not(:hover) {
+  color: #000;
+}
